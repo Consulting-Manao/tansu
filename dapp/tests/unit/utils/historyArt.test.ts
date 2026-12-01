@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { beforeAll, describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import path from "path";
 import {
@@ -42,26 +42,32 @@ describe.each(Object.entries(arts))(
   "randomSeq (%s art)",
   (_, { spec, width, line }) => {
     const seeds = Array.from({ length: 100 }, (_, k) => k + 1);
+    // Each property inspects the same 100 deterministic samples. Generating
+    // them again for every assertion repeats the 2,000-attempt search.
+    let samples: { seq: string; paths: ReturnType<typeof historyPaths> }[];
+    beforeAll(() => {
+      samples = seeds.map((seed) => ({
+        seq: randomSeq(spec, width, seeded(seed)),
+        paths: historyPaths(spec, width, seeded(seed)),
+      }));
+    });
 
     it("keeps the 30 degree moves and the end commit of the fixed walk", () => {
-      for (const seed of seeds) {
-        const seq = randomSeq(spec, width, seeded(seed));
+      for (const { seq } of samples) {
         expect(sorted(seq)).toBe(sorted(spec.seq));
         expect(end(seq)).toEqual(end(spec.seq));
       }
     });
 
     it("never crosses itself", () => {
-      for (const seed of seeds) {
-        const pts = walk(randomSeq(spec, width, seeded(seed)));
+      for (const { seq } of samples) {
+        const pts = walk(seq);
         expect(new Set(pts.map(String)).size).toBe(pts.length);
       }
     });
 
     it("draws a different path for different seeds", () => {
-      const seqs = new Set(
-        seeds.map((seed) => randomSeq(spec, width, seeded(seed))),
-      );
+      const seqs = new Set(samples.map(({ seq }) => seq));
       expect(seqs.size).toBeGreaterThan(50);
     });
 
@@ -73,8 +79,8 @@ describe.each(Object.entries(arts))(
 
     it("keeps the path between the start and the seal, inside the box", () => {
       const { oy, ox, step } = spec;
-      for (const seed of seeds) {
-        const pts = points(historyPaths(spec, width, seeded(seed)).main);
+      for (const { paths } of samples) {
+        const pts = points(paths.main);
         const ys = pts.map(([, y]) => y);
         const xs = pts.map(([x]) => x);
         const startY = oy;
@@ -89,8 +95,9 @@ describe.each(Object.entries(arts))(
     });
 
     it("rejoins each branch to the history where the fixed one does", () => {
-      for (const seed of seeds) {
-        const { main, lanes } = historyPaths(spec, width, seeded(seed));
+      for (const {
+        paths: { main, lanes },
+      } of samples) {
         const mainPts = main.slice(1).split(" L");
         expect(lanes).toHaveLength(spec.lanes.length);
         lanes.forEach(({ d, avatar }, n) => {
@@ -107,8 +114,9 @@ describe.each(Object.entries(arts))(
     it("keeps each branch inside the box and off the history between its ends", () => {
       const ys = points(line).map(([, y]) => y);
       const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
-      for (const seed of seeds) {
-        const { main, lanes } = historyPaths(spec, width, seeded(seed));
+      for (const {
+        paths: { main, lanes },
+      } of samples) {
         const onMain = new Set(main.slice(1).split(" L"));
         lanes.forEach(({ d }) => {
           const inner = d.slice(1).split(" L").slice(1, -1);

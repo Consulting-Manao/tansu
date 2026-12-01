@@ -1,53 +1,38 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   OUTCOME_TEMPLATES,
   getOutcomeTemplatesByType,
   getOutcomeTemplateById,
   getOutcomeTemplateFills,
-  type OutcomeType,
 } from "../../../src/constants/outcomeTemplates";
+import { validateTextContent } from "../../../src/schemas/validation";
 
-const OUTCOME_TYPES: OutcomeType[] = ["approved", "rejected", "cancelled"];
-
-describe("OUTCOME_TEMPLATES", () => {
-  it("contains only the curated registry and public-goods templates", () => {
-    expect(OUTCOME_TEMPLATES).toHaveLength(2);
-    expect(OUTCOME_TEMPLATES.map((template) => template.id)).toEqual([
-      "interact-stellar-registry",
-      "public-goods-award",
-    ]);
-    expect(
-      OUTCOME_TEMPLATES.every(
-        (template) => template.outcomeType === "approved",
-      ),
-    ).toBe(true);
+describe("outcome templates", () => {
+  it("offers the curated choices in order, only for approval", () => {
+    const ids = ["interact-stellar-registry", "public-goods-award"];
+    expect(OUTCOME_TEMPLATES.map(({ id }) => id)).toEqual(ids);
+    expect(getOutcomeTemplatesByType("approved").map(({ id }) => id)).toEqual(
+      ids,
+    );
+    expect(getOutcomeTemplatesByType("rejected")).toEqual([]);
+    expect(getOutcomeTemplatesByType("cancelled")).toEqual([]);
   });
 
-  it("has unique ids", () => {
-    const ids = OUTCOME_TEMPLATES.map((template) => template.id);
-    expect(new Set(ids).size).toBe(ids.length);
+  it.each(OUTCOME_TEMPLATES)(
+    "$id is selectable and passes the form's validation",
+    (template) => {
+      expect(getOutcomeTemplateById(template.id)).toEqual(template);
+      expect(template.name.trim()).not.toBe("");
+      expect(template.description.trim()).not.toBe("");
+      expect(validateTextContent(template.content)).toBeNull();
+    },
+  );
+
+  it("does not select an unknown template", () => {
+    expect(getOutcomeTemplateById("does-not-exist")).toBeUndefined();
   });
 
-  it("defines all required fields for every template", () => {
-    for (const template of OUTCOME_TEMPLATES) {
-      expect(template.id.trim().length).toBeGreaterThan(0);
-      expect(template.name.trim().length).toBeGreaterThan(0);
-      expect(template.description.trim().length).toBeGreaterThan(0);
-      expect(template.content.trim().length).toBeGreaterThan(0);
-      expect(OUTCOME_TYPES).toContain(template.outcomeType);
-    }
-  });
-
-  it("produces descriptions long enough to pass validation", () => {
-    // Outcome descriptions are validated with textContentSchema(3, ...)
-    // (at least 3 words), so all template contents must clear that bar.
-    for (const template of OUTCOME_TEMPLATES) {
-      const words = template.content.trim().split(/\s+/).length;
-      expect(words).toBeGreaterThanOrEqual(3);
-    }
-  });
-
-  it("pre-fills the registry contract call and leaves its address for resolution", () => {
+  it("pre-fills the registry call and leaves its address for resolution", () => {
     const registry = getOutcomeTemplateById("interact-stellar-registry")!;
     expect(registry.contract).toEqual({
       address: "",
@@ -59,60 +44,12 @@ describe("OUTCOME_TEMPLATES", () => {
         "0.1.0",
       ],
     });
-    expect(
-      getOutcomeTemplateById("public-goods-award")?.contract,
-    ).toBeUndefined();
-  });
-});
-
-describe("getOutcomeTemplatesByType", () => {
-  it("returns only templates matching the requested outcome type", () => {
-    for (const outcomeType of OUTCOME_TYPES) {
-      const templates = getOutcomeTemplatesByType(outcomeType);
-      for (const template of templates) {
-        expect(template.outcomeType).toBe(outcomeType);
-      }
-    }
-  });
-
-  it("returns templates in a stable order matching OUTCOME_TEMPLATES", () => {
-    expect(getOutcomeTemplatesByType("approved")).toEqual(
-      OUTCOME_TEMPLATES.filter(
-        (template) => template.outcomeType === "approved",
-      ),
-    );
-  });
-});
-
-describe("getOutcomeTemplateById", () => {
-  it("returns the template matching the id", () => {
-    const first = OUTCOME_TEMPLATES[0]!;
-    expect(getOutcomeTemplateById(first.id)).toEqual(first);
-  });
-
-  it("returns undefined for an unknown id", () => {
-    expect(getOutcomeTemplateById("does-not-exist")).toBeUndefined();
-  });
-});
-
-describe("getOutcomeTemplateFills", () => {
-  it("always includes the description", () => {
-    for (const template of OUTCOME_TEMPLATES) {
-      expect(getOutcomeTemplateFills(template)).toContain("description");
-    }
-  });
-
-  it("reports contract-call pre-fill when the template has one", () => {
-    expect(
-      getOutcomeTemplateFills(
-        getOutcomeTemplateById("interact-stellar-registry")!,
-      ),
-    ).toContain("contract call");
-  });
-
-  it("reports only the description for no-action templates", () => {
-    expect(
-      getOutcomeTemplateFills(getOutcomeTemplateById("public-goods-award")!),
-    ).toEqual(["description"]);
+    expect(getOutcomeTemplateFills(registry)).toEqual([
+      "description",
+      "contract call",
+    ]);
+    const grant = getOutcomeTemplateById("public-goods-award")!;
+    expect(grant.contract).toBeUndefined();
+    expect(getOutcomeTemplateFills(grant)).toEqual(["description"]);
   });
 });

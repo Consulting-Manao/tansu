@@ -28,6 +28,9 @@ ballots and CSV/PDF receipts, ledger decoding, cache invalidation, provider erro
 and date/URL/config transformations. A browser happy path does not replace these
 failure cases.
 
+The [file-by-file audit](AUDIT.md) records what was kept, consolidated, removed
+and strengthened, including the unit-suite review.
+
 ## Cleanup decisions
 
 - The wallet fixture is lazy. Browsing, offline, fonts and update checks no longer

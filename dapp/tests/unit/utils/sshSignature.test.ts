@@ -15,8 +15,6 @@ const TEST_SIG_BASE64 =
 describe("extractSignatureBytes", () => {
   it("extracts a valid base64-encoded 64-byte signature", () => {
     const result = extractSignatureBytes(TEST_SIG_BASE64);
-    expect(result).not.toBeNull();
-    expect(result!.length).toBe(64);
     expect(result).toEqual(TEST_SIG);
   });
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   stellarAddressSchema,
   stellarPrincipalSchema,
@@ -7,117 +7,58 @@ import {
   validateMaintainerAddress,
 } from "../../../src/schemas/validation";
 
-const validAccount = "G" + "A".repeat(55);
-const validContract = "C" + "A".repeat(55);
+const account = "G" + "A".repeat(55);
+const contract = "C" + "A".repeat(55);
 
-describe("repository URL validation", () => {
-  it("accepts supported provider URLs", () => {
+it("rejects non-string principals without coercing them to an address", () => {
+  // Form wrappers take strings; the exported schema also receives raw data.
+  for (const value of [null, undefined, { toString: () => account }]) {
+    expect(stellarPrincipalSchema.safeParse(value).success).toBe(false);
+  }
+});
+
+describe("repository field", () => {
+  // The provider/URL matrix belongs to editLinkFunctions.test.ts. Here the
+  // form's contract is a nullable error message, including its required rule.
+  it("accepts a supported repository and reports required/invalid input", () => {
     expect(validateGithubUrl("https://github.com/example/project")).toBeNull();
-    expect(
-      validateGithubUrl("https://gitlab.com/group/subgroup/project"),
-    ).toBeNull();
-    expect(
-      validateGithubUrl("https://bitbucket.org/example/project"),
-    ).toBeNull();
-    expect(
-      validateGithubUrl("git@codeberg.org:example/project.git"),
-    ).toBeNull();
-    expect(validateGithubUrl("https://gitea.com/example/project")).toBeNull();
-    expect(validateGithubUrl("rad:z3gqcJUoA1n9HaHKufZs5FCSGazv5")).toBeNull();
-  });
-
-  it("rejects unsupported hosts", () => {
+    expect(validateGithubUrl("")).toBe("Repository URL is required");
     expect(validateGithubUrl("https://example.org/team/project")).toBe(
       "Repository reference must be a supported Git provider URL or a public Radicle RID/URL",
     );
   });
+});
 
-  it("rejects non-https HTTP URLs", () => {
-    expect(validateGithubUrl("http://github.com/example/project")).toBe(
-      "Repository reference must be a supported Git provider URL or a public Radicle RID/URL",
-    );
-  });
-
-  it("rejects unsupported ssh URL variants", () => {
-    expect(validateGithubUrl("ssh://git@github.com/example/project.git")).toBe(
-      "Repository reference must be a supported Git provider URL or a public Radicle RID/URL",
-    );
+describe("account-only fields", () => {
+  it.each([
+    [account, true],
+    [contract, false],
+    ["", false],
+    ["GABC", false],
+    ["M" + "A".repeat(55), false],
+  ])("validates %s", (input, valid) => {
+    expect(stellarAddressSchema.safeParse(input).success).toBe(valid);
   });
 });
 
-describe("stellarAddressSchema (account-only)", () => {
-  it("accepts a 56-char G... address", () => {
-    expect(stellarAddressSchema.safeParse(validAccount).success).toBe(true);
+describe.each([
+  ["member/voter", validateStellarPrincipal],
+  ["maintainer", validateMaintainerAddress],
+] as const)("%s addresses", (_, validate) => {
+  it("accepts both accounts and smart accounts", () => {
+    expect(validate(account)).toBeNull();
+    expect(validate(contract)).toBeNull();
   });
 
-  it("rejects a C... contract address", () => {
-    expect(stellarAddressSchema.safeParse(validContract).success).toBe(false);
-  });
-
-  it("rejects an empty string", () => {
-    expect(stellarAddressSchema.safeParse("").success).toBe(false);
-  });
-
-  it("rejects a wrong-length string", () => {
-    expect(stellarAddressSchema.safeParse("GABC").success).toBe(false);
-  });
-
-  it("rejects an M... muxed account", () => {
-    expect(stellarAddressSchema.safeParse("M" + "A".repeat(55)).success).toBe(
-      false,
-    );
-  });
-});
-
-describe("stellarPrincipalSchema (account or contract)", () => {
-  it("accepts a 56-char G... account address", () => {
-    expect(stellarPrincipalSchema.safeParse(validAccount).success).toBe(true);
-  });
-
-  it("accepts a 56-char C... contract address", () => {
-    expect(stellarPrincipalSchema.safeParse(validContract).success).toBe(true);
-  });
-
-  it("rejects an M... muxed account", () => {
-    expect(stellarPrincipalSchema.safeParse("M" + "A".repeat(55)).success).toBe(
-      false,
-    );
-  });
-
-  it("rejects an empty string", () => {
-    expect(stellarPrincipalSchema.safeParse("").success).toBe(false);
-  });
-
-  it("rejects a wrong-length C-prefixed string", () => {
-    expect(stellarPrincipalSchema.safeParse("CABC").success).toBe(false);
-  });
-});
-
-describe("validateMaintainerAddress", () => {
-  it("returns null for a G... address", () => {
-    expect(validateMaintainerAddress(validAccount)).toBeNull();
-  });
-
-  it("returns null for a C... address (the regression this PR fixes)", () => {
-    expect(validateMaintainerAddress(validContract)).toBeNull();
-  });
-
-  it("returns an error string for garbage input", () => {
-    expect(validateMaintainerAddress("not-an-address")).toBeTruthy();
-  });
-});
-
-describe("validateStellarPrincipal", () => {
-  it("returns null for a G... address", () => {
-    expect(validateStellarPrincipal(validAccount)).toBeNull();
-  });
-
-  it("returns null for a C... smart account", () => {
-    expect(validateStellarPrincipal(validContract)).toBeNull();
-  });
-
-  it("returns an error string for garbage input", () => {
-    expect(validateStellarPrincipal("not-an-address")).toBeTruthy();
-    expect(validateStellarPrincipal("M" + "A".repeat(55))).toBeTruthy();
+  it.each([
+    ["", "Stellar address is required"],
+    ["CABC", "Stellar address must be 56 characters long"],
+    ["not-an-address", "Stellar address must be 56 characters long"],
+    [
+      "M" + "A".repeat(55),
+      "Enter a valid Stellar account (G...) or contract (C...) address",
+    ],
+  ])("explains why %s is invalid", (input, message) => {
+    expect(validate(input)).toBe(message);
   });
 });
