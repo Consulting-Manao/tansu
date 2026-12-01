@@ -92,6 +92,7 @@
     "toml": "^5.0.0"
   },
   "patchedDependencies": {
-    "@nidohq/stellar-wallets-kit-module@0.1.0": "patches/@nidohq%2Fstellar-wallets-kit-module@0.1.0.patch"
+    "@nidohq/stellar-wallets-kit-module@0.1.0": "patches/@nidohq%2Fstellar-wallets-kit-module@0.1.0.patch",
+    "@jsr/creit-tech__stellar-wallets-kit@2.8.0": "patches/@jsr%2Fcreit-tech__stellar-wallets-kit@2.8.0.patch"
   }
 }

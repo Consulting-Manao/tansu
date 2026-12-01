@@ -319,3 +319,198 @@ input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Stellar Wallets Kit's modal: themed via its own `--swk-*` custom
+   properties (stellar-wallets-kit.ts), but its fixed markup still needs a
+   few rules the theme API can't reach. Its utility classes are hashed at
+   runtime (twind's `hash: true`), so nothing here can select them by name;
+   every rule below targets the kit's stable tag structure instead
+   (app.ts, header.ts, auth-options.page.ts, footer.ts), matching
+   Dialog.tsx's own panel and components/ui/'s hover and label
+   conventions. Every twind utility class is itself forced `!important`
+   (`tw()` wraps each class list in twind's `!(...)` important-modifier,
+   components/twind.ts), so any property also set by one of the kit's own
+   classes needs `!important` here too, scoped to `.stellar-wallets-kit`
+   only, to actually win. */
+
+/* The panel: a visible line and float shadow in place of the kit's fixed,
+   untheme-able shadow-default, and the design system's own panel radius.
+   The panel sits over the animated hero and needs a clear edge against it;
+   `--ds-line-strong`'s light value is too pale against a white panel to
+   register at all, so the border is `--ds-action` (the app's one signature
+   accent) in light mode, where it has the contrast to read as an edge, and
+   a plain translucent white in dark mode, where `--ds-action` is gold and
+   would read as a loud brand statement rather than a border. Backed by a
+   heavier shadow for the lift. The panel is `.stellar-wallets-kit`'s own
+   direct child <section> (app.ts), not a grandchild: `section section`
+   and `> section > section` both match nothing here. It is deliberately
+   both `overflow-hidden` and `overflow-y-scroll` (app.ts: clip x, scroll
+   y); `overflow-x: clip` keeps that scroll working. The real cause of its
+   scrollbar drawing past the rounded corner is this file's own global
+   scrollbar rule further down (`:root { scrollbar-width: thin;
+   scrollbar-color: ... }`): Firefox-style scrollbars don't clip to
+   `border-radius` the way a WebKit `::-webkit-scrollbar` does, in any
+   engine. Hiding it here, scoped to the panel, keeps it inside the corner
+   (scrolling itself is unaffected: wheel, trackpad and touch all still
+   work with no visible track). --dx/--dy and the open/close animation
+   that uses them are defined further down, with the rest of the motion. */
+.stellar-wallets-kit > section {
+  border: 1.5px solid light-dark(var(--ds-action), rgba(255, 255, 255, 0.4)) !important;
+  box-shadow:
+    0 0 0 1px light-dark(rgba(26, 17, 40, 0.08), rgba(255, 255, 255, 0.08)),
+    0 24px 48px light-dark(rgba(26, 17, 40, 0.22), rgba(0, 0, 0, 0.65)),
+    0 2px 6px light-dark(rgba(26, 17, 40, 0.12), rgba(0, 0, 0, 0.4)) !important;
+  border-radius: var(--radius-card) !important;
+  overflow-x: clip !important;
+  scrollbar-width: none !important;
+  /* Scrolling past the top or bottom of the wallet list must not hand off
+     to the page behind the modal. */
+  overscroll-behavior: contain !important;
+  /* Open/close animation: --dx/--dy (set by
+     components/connect-wallet-animation.ts) are the vector from the
+     panel's own final center to the Connect button's center, in pixels,
+     so `translate(var(--dx), var(--dy)) scale(small)` starts the panel
+     centered exactly on the button; animating both back to
+     `translate(0, 0) scale(1)` is what actually makes it travel there,
+     not just grow in place (a `transform-origin` pivot alone never moves
+     an element, it only changes which point a scale grows from). */
+  --dx: 0px;
+  --dy: 0px;
+  animation: tansu-swk-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both !important;
+}
+.stellar-wallets-kit > section::-webkit-scrollbar {
+  display: none;
+}
+
+/* The header: a hairline separates it from the wallet list once the list
+   scrolls under it (it's sticky, app.ts), and the title reads as a heading,
+   not plain bold text. */
+.stellar-wallets-kit header {
+  border-bottom: 1px solid var(--ds-line) !important;
+}
+.stellar-wallets-kit header h1 {
+  font-size: var(--text-ui) !important;
+  letter-spacing: 0.01em;
+}
+
+/* Icon buttons (help, back, close): a ghost hover that matches the kit,
+   ButtonMode.ghost already hovers via opacity, here a soft fill instead. */
+.stellar-wallets-kit header button:hover {
+  background-color: var(--ds-sunken) !important;
+  opacity: 1 !important;
+}
+
+/* The close button specifically: a danger tint and ring at rest, since
+   closing is the one destructive-feeling action in this header. It's the
+   only <button> in the header's last child <div> (header.ts); nothing
+   else in the markup distinguishes it from the help/back icon buttons. */
+.stellar-wallets-kit header > div:last-child button {
+  color: var(--ds-danger) !important;
+  box-shadow: 0 0 0 3px var(--ds-danger-soft) !important;
+}
+.stellar-wallets-kit header > div:last-child button:hover {
+  background-color: var(--ds-danger-soft) !important;
+}
+
+/* Wallet rows: the kit's own hover/active classes target a hard-coded
+   light-gray/gray that reads as pure noise on a dark surface; redraw them
+   with the design system's own hover and selection colours. The <ul> is a
+   grid with no columns set (auth-options.page.ts), so its implicit track
+   sizes to the widest row's content (max-content) rather than the panel's
+   width, and every <li> (even at width: 100%) only fills that narrow
+   track; force the track itself to fill the row instead. */
+.stellar-wallets-kit ul {
+  grid-template-columns: 1fr !important;
+}
+.stellar-wallets-kit li {
+  width: 100% !important;
+  /* Rounder than any named radius token: a pill-leaning shape for a
+     full-width, single-line row, short of a true pill (which the login
+     icon's own gap would make look clipped at this row height). */
+  border-radius: 24px !important;
+}
+.stellar-wallets-kit li:hover {
+  /* --ds-raised is #fff in light mode, the same as the panel itself, so
+     the fill was invisible there; --ds-sunken actually has weight in
+     light mode (a pale lavender) while staying a usable lift in dark. */
+  background-color: light-dark(var(--ds-sunken), var(--ds-raised)) !important;
+  border-color: var(--ds-line-strong) !important;
+}
+.stellar-wallets-kit li:active {
+  background-color: var(--ds-accent-soft) !important;
+  border-color: var(--ds-accent) !important;
+}
+
+/* Footer: "Powered by Stellar Wallets Kit" as a quiet label, its link in
+   the design system's own link colour instead of the kit's hard-coded blue
+   glow. */
+.stellar-wallets-kit footer {
+  font-size: var(--text-label) !important;
+  color: var(--ds-ink-subtle) !important;
+}
+.stellar-wallets-kit footer a {
+  color: var(--ds-link) !important;
+}
+
+/* The entrance animation itself lives on the panel rule above, with
+   --dx/--dy; this is just its exit counterpart, the keyframes, and the
+   reduced-motion override. The kit has no open/close callback, so
+   connect-wallet-animation.ts watches for this element's insertion and
+   removal instead (a MutationObserver on document.body) and marks the
+   close with `.tansu-swk-closing`, which the kit's own patched `close()`
+   (patches/@jsr%2Fcreit-tech__stellar-wallets-kit@2.8.0.patch) now waits
+   on — via `animationend`, or `transitionend` as a fallback should a
+   future change here swap to a transition — before it unmounts, so this
+   animation gets to finish instead of the panel just vanishing.
+   `prefers-reduced-motion` drops both to a plain fade: flying toward/from
+   a point is exactly the kind of motion that spec exists to opt out of. */
+.stellar-wallets-kit > section.tansu-swk-closing {
+  animation: tansu-swk-out 240ms cubic-bezier(0.4, 0, 1, 1) both !important;
+}
+@keyframes tansu-swk-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.05);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+@keyframes tansu-swk-out {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.05);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stellar-wallets-kit > section {
+    animation: tansu-swk-fade-in 150ms linear both !important;
+  }
+  .stellar-wallets-kit > section.tansu-swk-closing {
+    animation: tansu-swk-fade-out 150ms linear both !important;
+  }
+  @keyframes tansu-swk-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes tansu-swk-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}
