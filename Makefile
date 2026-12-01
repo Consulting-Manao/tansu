@@ -278,7 +278,7 @@ dependency_engine ?= docker
 dependency_update:  ## Export compatible dependency updates from an isolated Docker/Podman container
 	DEPENDENCY_ENGINE='$(dependency_engine)' bash tools/dependencies/update.sh
 
-dependency_checks:  ## Validate a reviewed dependency patch (local database/testnet prerequisites apply)
+dependency_checks:  ## Validate a reviewed Rust/Bun dependency patch
 	bash tools/dependencies/check.sh
 
 radicle_dependency_checks:  ## Record dependency validation of committed HEAD using the existing Radicle CI runner
