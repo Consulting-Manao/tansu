@@ -120,22 +120,73 @@ describe("remembered IPFS misses", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("asks again after a temporary failure", async () => {
+  it("tries a refused or temporary failure again", async () => {
+    vi.useFakeTimers();
     fetchMock
-      .mockRejectedValueOnce(new DOMException("Aborted", "AbortError"))
+      // A 429 without CORS headers, as the page sees it.
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(new Response("slow down", { status: 429 }))
       .mockResolvedValueOnce(new Response("busy", { status: 503 }))
       .mockResolvedValueOnce(new Response("Gateway Timeout", { status: 504 }))
       .mockResolvedValueOnce(new Response("# Proposal", { status: 200 }));
     const ipfs = await load();
 
-    for (let i = 0; i < 3; i++) {
-      const error = await errorOf(ipfs.fetchFromIpfs(CID, "/proposal.md"));
-      expect(error.name).not.toBe("IpfsMissError");
-    }
-    expect(
-      await new QueryClient().query(ipfs.ipfsQuery(CID, "/proposal.md")),
-    ).toBe("# Proposal");
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    const read = new QueryClient().query(ipfs.ipfsQuery(CID, "/proposal.md"));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await read).toBe("# Proposal");
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["shortest", 0, 63_000, 66_000],
+    ["longest", 0.999999, 126_000, 128_000],
+  ])(
+    "gives up after eight tries, the %s random waits past a minute",
+    async (_, random, before, after) => {
+      vi.useFakeTimers();
+      vi.spyOn(Math, "random").mockReturnValue(random);
+      fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+      const ipfs = await load();
+
+      let settled = false;
+      const failed = errorOf(ipfs.fetchFromIpfs(CID, "/tansu.toml")).finally(
+        () => (settled = true),
+      );
+      await vi.advanceTimersByTimeAsync(before);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(after - before);
+      expect((await failed).name).toBe("TypeError");
+      expect(fetchMock).toHaveBeenCalledTimes(8);
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    },
+  );
+
+  it("paces reads, also across a reload", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async () => new Response("ok"));
+    const ipfs = await load();
+
+    const reads = Array.from({ length: 23 }, (_, i) =>
+      ipfs.fetchFromIpfs(CID, `/${i}.md`),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(20);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(fetchMock).toHaveBeenCalledTimes(21);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(fetchMock).toHaveBeenCalledTimes(23);
+    await Promise.all(reads);
+
+    const reloaded = await load();
+    const next = reloaded.fetchFromIpfs(CID, "/next.md");
+    await vi.advanceTimersByTimeAsync(999);
+    expect(fetchMock).toHaveBeenCalledTimes(23);
+    await vi.advanceTimersByTimeAsync(1);
+    await next;
+    expect(fetchMock).toHaveBeenCalledTimes(24);
+    vi.useRealTimers();
   });
 
   it("waits once for a file the gateway never answers, for an hour", async () => {
