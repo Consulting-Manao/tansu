@@ -34,6 +34,7 @@ describe("StellarRegistryService (on-chain exact match)", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
@@ -51,6 +52,14 @@ describe("StellarRegistryService (on-chain exact match)", () => {
     expect(mockFetchContractId).toHaveBeenCalledWith({
       contract_name: "tansu",
     });
+    const { contract } = await import("@stellar/stellar-sdk");
+    expect(contract.Client.from).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contractId: TESTNET_REGISTRY_ID,
+        rpcUrl: TESTNET_RPC_URL,
+        networkPassphrase: TESTNET_PASSPHRASE,
+      }),
+    );
   });
 
   it("returns null for a name that is not registered (contract error)", async () => {
@@ -67,29 +76,16 @@ describe("StellarRegistryService (on-chain exact match)", () => {
   });
 
   it("retries transient failures before surfacing the error", async () => {
+    vi.useFakeTimers();
     mockFetchContractId.mockRejectedValue(new Error("RPC hiccup"));
 
-    await expect(getContractByName("tansu")).rejects.toThrow("RPC hiccup");
+    const rejected = expect(getContractByName("tansu")).rejects.toThrow(
+      "RPC hiccup",
+    );
+    await vi.runAllTimersAsync();
+    await rejected;
 
     // 1 initial attempt + 2 retries.
     expect(mockFetchContractId).toHaveBeenCalledTimes(3);
-  });
-
-  it("uses the configured Registry contract and shared Soroban network", async () => {
-    mockFetchContractId.mockResolvedValue({
-      result: { value: TANSU_ADDRESS },
-    });
-
-    const { contract } = await import("@stellar/stellar-sdk");
-
-    await getContractByName("tansu");
-
-    expect(contract.Client.from).toHaveBeenCalledWith(
-      expect.objectContaining({
-        contractId: TESTNET_REGISTRY_ID,
-        rpcUrl: TESTNET_RPC_URL,
-        networkPassphrase: TESTNET_PASSPHRASE,
-      }),
-    );
   });
 });

@@ -26,7 +26,10 @@ import { queryClient } from "../../../src/service/queryClient";
 import { NO_CALL } from "../../../src/service/ContractIntrospectionService";
 
 // Every test reads its own files.
-beforeEach(() => queryClient.clear());
+beforeEach(() => {
+  queryClient.clear();
+  mockReadIpfs.mockReset();
+});
 
 function makeContract(
   overrides: Partial<OutcomeContract> = {},
@@ -58,10 +61,6 @@ function makeProposal(overrides: Partial<Proposal> = {}): Proposal {
 }
 
 describe("fetchProposalOutcomeData", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("returns empty object when proposal has no IPFS and no outcome_contracts", async () => {
     const proposal = makeProposal();
     const result = await fetchProposalOutcomeData(proposal);
@@ -81,7 +80,7 @@ describe("fetchProposalOutcomeData", () => {
     const proposal = makeProposal({ ipfs: "bafyabc123" });
     const result = await fetchProposalOutcomeData(proposal);
 
-    expect(result.approved?.description).toBe("Approved from IPFS");
+    expect(result).toEqual({ approved: { description: "Approved from IPFS" } });
     expect(mockReadIpfs).toHaveBeenCalledWith("bafyabc123", "/outcomes.json");
   });
 
@@ -214,19 +213,6 @@ describe("fetchProposalOutcomeData", () => {
     expect(mockReadIpfs).toHaveBeenCalled();
     expect(result.approved?.contract?.address).toBe("C...still-works");
     expect(result.approved?.description).toBe("Contract execution: transfer");
-  });
-
-  it("handles proposals with no outcome_contracts field", async () => {
-    mockReadIpfs.mockResolvedValue(
-      outcomesFile({
-        approved: { description: "IPFS only" },
-      }),
-    );
-    const proposal = makeProposal({ ipfs: "bafyabc123" });
-    delete (proposal as any).outcome_contracts;
-    const result = await fetchProposalOutcomeData(proposal);
-    expect(result.approved?.description).toBe("IPFS only");
-    expect(result.approved?.contract).toBeUndefined();
   });
 
   it("preserves IPFS XDR data when no contract overrides it", async () => {
@@ -374,31 +360,6 @@ describe("normalizeOutcomeData", () => {
   });
 });
 
-describe("fetchProposalFromIPFS", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("fetches proposal markdown from IPFS and returns content", async () => {
-    mockReadIpfs.mockResolvedValue("# My Proposal\n\nThis is a test.");
-    const result = await fetchProposalFromIPFS("bafyabc123");
-    expect(result).toBe("# My Proposal\n\nThis is a test.");
-    expect(mockReadIpfs).toHaveBeenCalledWith("bafyabc123", "/proposal.md");
-  });
-
-  it("returns null when IPFS fetch fails", async () => {
-    mockReadIpfs.mockResolvedValue(null);
-    const result = await fetchProposalFromIPFS("bafyabc123");
-    expect(result).toBeNull();
-  });
-
-  it("returns null when IPFS fetch throws", async () => {
-    mockReadIpfs.mockRejectedValue(new Error("network error"));
-    const result = await fetchProposalFromIPFS("bafyabc123");
-    expect(result).toBeNull();
-  });
-});
-
 describe("resolveDiscussionCid", () => {
   it("prefers an explicit discussionIpfs CID", () => {
     const proposal = makeProposal({
@@ -419,60 +380,35 @@ describe("resolveDiscussionCid", () => {
   });
 });
 
-describe("fetchProposalDiscussionFromIPFS", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+describe.each([
+  ["proposal", "/proposal.md", fetchProposalFromIPFS],
+  ["discussion", "/proposal_discussion.md", fetchProposalDiscussionFromIPFS],
+  ["summary", "/summary.md", fetchProposalDiscussionSummaryFromIPFS],
+] as const)("%s markdown", (_, path, read) => {
+  it("reads the right file and returns its content", async () => {
+    const content = "## Proposal\n![image](picture.png)";
+    mockReadIpfs.mockResolvedValue(content);
+    await expect(read("bafyabc123")).resolves.toBe(content);
+    expect(mockReadIpfs.mock.calls).toEqual([["bafyabc123", path]]);
   });
 
-  it("fetches proposal_discussion.md markdown and returns content", async () => {
-    mockReadIpfs.mockResolvedValue("## Discussion\n\nAll good here.");
-    const result = await fetchProposalDiscussionFromIPFS("bafyabc123");
-    expect(mockReadIpfs).toHaveBeenCalledWith(
-      "bafyabc123",
-      "/proposal_discussion.md",
-    );
-    expect(result).toBe("## Discussion\n\nAll good here.");
-  });
-
-  it("returns null for empty/whitespace content", async () => {
-    mockReadIpfs.mockResolvedValue("   ");
-    expect(await fetchProposalDiscussionFromIPFS("bafyabc123")).toBeNull();
-  });
-
-  it("returns null when the file is missing", async () => {
+  it("returns null for a missing file", async () => {
     mockReadIpfs.mockResolvedValue(null);
-    expect(await fetchProposalDiscussionFromIPFS("bafyabc123")).toBeNull();
+    await expect(read("bafyabc123")).resolves.toBeNull();
   });
 
-  it("returns null when fetch throws", async () => {
-    mockReadIpfs.mockRejectedValue(new Error("boom"));
-    expect(await fetchProposalDiscussionFromIPFS("bafyabc123")).toBeNull();
+  it("returns null after a failed read", async () => {
+    mockReadIpfs.mockRejectedValue(new Error("network error"));
+    await expect(read("bafyabc123")).resolves.toBeNull();
   });
 });
 
-describe("fetchProposalDiscussionSummaryFromIPFS", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("returns the summary text", async () => {
-    mockReadIpfs.mockResolvedValue("## Summary\n![x](img.png)");
-    const result = await fetchProposalDiscussionSummaryFromIPFS("bafyabc123");
-    expect(mockReadIpfs).toHaveBeenCalledWith("bafyabc123", "/summary.md");
-    expect(result).toBe("## Summary\n![x](img.png)");
-  });
-
-  it("returns null for empty/whitespace content", async () => {
+describe.each([
+  ["discussion", fetchProposalDiscussionFromIPFS],
+  ["summary", fetchProposalDiscussionSummaryFromIPFS],
+] as const)("optional %s", (_, read) => {
+  it("treats whitespace as absent", async () => {
     mockReadIpfs.mockResolvedValue("   ");
-    expect(
-      await fetchProposalDiscussionSummaryFromIPFS("bafyabc123"),
-    ).toBeNull();
-  });
-
-  it("returns null when fetch throws", async () => {
-    mockReadIpfs.mockRejectedValue(new Error("net"));
-    expect(
-      await fetchProposalDiscussionSummaryFromIPFS("bafyabc123"),
-    ).toBeNull();
+    await expect(read("bafyabc123")).resolves.toBeNull();
   });
 });

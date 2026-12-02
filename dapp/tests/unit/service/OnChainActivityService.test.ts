@@ -119,7 +119,9 @@ describe("activityQuery", () => {
     const action = actions[0]!;
     expect(action.method).toBe("register");
     expect(action.projectName).toBe("myapp");
-    expect(action.projectKey).toBeTruthy();
+    expect(action.projectKey).toBe(
+      "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+    );
     expect(action.details.name).toBe("myapp");
     expect(action.details.ipfs).toBe("bafyabc123");
   });

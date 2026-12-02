@@ -46,11 +46,13 @@ describe("watchVersion", () => {
     });
     vi.stubGlobal("document", page);
     let build = "abc1234";
-    vi.stubGlobal("fetch", async () => Response.json({ build }));
+    const fetchVersion = vi.fn(async () => Response.json({ build }));
+    vi.stubGlobal("fetch", fetchVersion);
     const outdated = vi.fn();
     watchVersion(outdated);
 
     await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+    expect(fetchVersion).toHaveBeenCalledOnce();
     expect(outdated).not.toHaveBeenCalled();
 
     // A deploy while the tab sits in the background.
@@ -58,6 +60,10 @@ describe("watchVersion", () => {
     page.visibilityState = "visible";
     page.dispatchEvent(new Event("visibilitychange"));
     await vi.waitFor(() => expect(outdated).toHaveBeenCalledOnce());
+    expect(fetchVersion).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+    expect(fetchVersion).toHaveBeenCalledTimes(3);
+    expect(outdated).toHaveBeenCalledTimes(2);
   });
 });
 
