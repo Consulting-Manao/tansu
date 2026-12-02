@@ -119,8 +119,8 @@ The Playwright journeys build the app and use it as a person would, against **te
 
 - `testnet.ts`: sets up what a journey starts from through the contract bindings (`registerProject`, `createProposal`, …), uploads through the real worker (`land()`) and reads the chain back (`read.*`);
 - `wallet.ts`: a GHOSTSIG wallet that signs with a friendbot-funded key;
-- `app.ts`: the fixtures (the wallet, the Terms accepted) and the rule that any page error fails the test;
-- `serve.ts` and `env.ts`: serve `dist/` on port 4321, the origin the testnet upload worker accepts.
+- `app.ts`: the fixtures (the wallet, funded only for a test that asks for it; the Terms accepted) and the rule that any page error fails the test;
+- `serve.ts` and `env.ts`: serve `dist/` on port 4321, the origin the testnet upload worker accepts (`update.spec.ts` serves its own copy on 4322).
 
 A journey that writes fails when the testnet upload worker or Filebase is down: check them before the code. `tests/kit.spec.ts` checks the kit page, with no wallet and no network.
 

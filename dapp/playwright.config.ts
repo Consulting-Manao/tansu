@@ -23,7 +23,9 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   fullyParallel: true,
   retries: 0,
-  workers: 2,
+  // The journeys mostly wait on the network: they run side by side. More
+  // workers meet the IPFS gateway's rate limit (429) in the browsers.
+  workers: 4,
   reporter: [["line"]],
   use: {
     ...devices["Desktop Chrome"],
@@ -37,11 +39,6 @@ export default defineConfig({
         : {}),
     },
   },
-  projects: [
-    { name: "flows", testIgnore: "update.spec.ts" },
-    // Rebuilds dist/ the way a deploy would, so it runs after the flows.
-    { name: "update", testMatch: "update.spec.ts", dependencies: ["flows"] },
-  ],
   webServer: {
     command: "bun run build && bun tests/helpers/serve.ts",
     env: {

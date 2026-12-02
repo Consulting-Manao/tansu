@@ -46,29 +46,3 @@ const COMMIT_HASH_PATTERN = new RegExp(
 export function isValidCommitHash(value: unknown): value is string {
   return typeof value === "string" && COMMIT_HASH_PATTERN.test(value);
 }
-
-// --- Form-friendly variants ----------------------------------------------
-// Return an error message string, or null when valid, matching the convention
-// used elsewhere in dapp/src/utils/validations.ts.
-
-/** Validate an IPFS CID for form input. Returns an error message or null. */
-export function validateCid(value: string): string | null {
-  if (!value || value.trim() === "") {
-    return "CID is required";
-  }
-  if (!isValidCid(value)) {
-    return "Invalid IPFS CID";
-  }
-  return null;
-}
-
-/** Validate a Git commit hash for form input. Returns an error message or null. */
-export function validateCommitHash(value: string): string | null {
-  if (!value || value.trim() === "") {
-    return "Commit hash is required";
-  }
-  if (!isValidCommitHash(value)) {
-    return `Commit hash must be a ${GIT_SHA1_HEX_LENGTH}-character (SHA-1) or ${GIT_SHA256_HEX_LENGTH}-character (SHA-256) hex string`;
-  }
-  return null;
-}

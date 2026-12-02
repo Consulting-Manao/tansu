@@ -1,17 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/app";
 
-// The kit page needs no wallet and no testnet: the plain Playwright test,
-// with the journeys' rule that no page error goes unnoticed.
-let errors: string[] = [];
+// The kit page needs no wallet and no testnet.
 test.beforeEach(async ({ page }) => {
-  errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/kit/");
   await expect(
     page.getByRole("heading", { name: "The Tansu kit" }),
   ).toBeVisible();
 });
-test.afterEach(() => expect(errors).toEqual([]));
 
 test("every control is named and every field labelled", async ({ page }) => {
   const unnamed = await page.evaluate(() =>

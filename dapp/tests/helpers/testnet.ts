@@ -42,7 +42,10 @@ export function uniqueName(suffix: string): string {
   return `e2e${Date.now().toString(36)}${suffix}`.slice(0, 30);
 }
 
-/** Try `attempt` up to three times while `retry` accepts its error. */
+/**
+ * Try `attempt` up to six times while `retry` accepts its error, a random
+ * pause apart: workers that collided once do not collide again in step.
+ */
 async function withRetries<T>(
   attempt: () => Promise<T>,
   retry: (error: Error) => boolean,
@@ -51,8 +54,10 @@ async function withRetries<T>(
     try {
       return await attempt();
     } catch (error) {
-      if (tries === 3 || !retry(error as Error)) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 3_000 * tries));
+      if (tries === 6 || !retry(error as Error)) throw error;
+      await new Promise((resolve) =>
+        setTimeout(resolve, 1_000 + Math.random() * 5_000),
+      );
     }
   }
 }
@@ -64,7 +69,7 @@ export async function fundedKeypair(): Promise<Keypair> {
     async () => {
       const response = await fetch(
         `https://friendbot.stellar.org?addr=${keypair.publicKey()}`,
-        { signal: AbortSignal.timeout(60_000) },
+        { signal: AbortSignal.timeout(30_000) },
       );
       if (!response.ok) {
         throw new Error(
@@ -72,17 +77,21 @@ export async function fundedKeypair(): Promise<Keypair> {
         );
       }
     },
-    (error) => /friendbot 5\d\d|timed out|fetch failed/i.test(error.message),
+    (error) =>
+      /friendbot 5\d\d|timed out|due to timeout|fetch failed/i.test(
+        error.message,
+      ),
   );
   return keypair;
 }
 
 /**
  * Build and land a call again when a concurrent run changed what it writes
- * between its simulation and its inclusion (the shared project list grows).
+ * between its simulation and its inclusion: the shared project list grew, or
+ * filled its page and opened the next.
  */
 const landAgain = (error: Error) =>
-  /exceeds amount specified/.test(error.message);
+  /exceeds amount specified|outside of the footprint/.test(error.message);
 
 /** The Tansu contract, read-only or as `keypair`. */
 function tansu(keypair?: Keypair): Client {
@@ -363,14 +372,17 @@ export const read = {
       transaction: { memo?: string };
     };
   },
-  /** A file in an IPFS directory, once the gateway serves it: a new one takes a while. */
+  /**
+   * A file in an IPFS directory, once the gateway serves it: a new one takes
+   * a while, and the journeys side by side meet its rate limit (429).
+   */
   ipfs: async (cid: string, path: string): Promise<Response> => {
     for (let attempt = 1; ; attempt++) {
       const response = await fetch(getIpfsUrl(cid, path), {
         signal: AbortSignal.timeout(30_000),
       }).catch((error: Error) => error);
       if (response instanceof Response && response.ok) return response;
-      if (attempt === 6) {
+      if (attempt === 12) {
         throw new Error(
           `${cid}${path}: ${response instanceof Response ? response.status : response.message}`,
         );

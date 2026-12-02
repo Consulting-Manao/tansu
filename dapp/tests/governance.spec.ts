@@ -1,3 +1,4 @@
+import type { Keypair } from "@stellar/stellar-sdk";
 import { Badge, type Vote } from "../packages/tansu/src/index.ts";
 import { expect, test } from "./helpers/app";
 import {
@@ -12,21 +13,30 @@ import {
 } from "./helpers/testnet";
 import { connectWallet } from "./helpers/wallet";
 
-test("propose, vote, remove a vote, revoke, veto and execute", async ({
-  page,
-  wallet,
-}) => {
-  test.setTimeout(480_000);
-  const name = uniqueName("gov");
+/** A project `maintainer` keeps, with a member who proposes. */
+async function project(maintainer: Keypair, suffix: string) {
+  const name = uniqueName(suffix);
   const proposer = await fundedKeypair();
   // Short periods: a proposal can end and be executed within the test.
-  await registerProject(name, [wallet], {
+  await registerProject(name, [maintainer], {
     minVotingPeriod: 30,
     executeDelay: 1,
   });
-  await Promise.all([join(wallet, "Maintainer"), join(proposer, "Proposer")]);
+  await Promise.all([
+    join(maintainer, "Maintainer"),
+    join(proposer, "Proposer"),
+  ]);
+  return { name, proposer };
+}
+
+test("vote with a comment, then execute once the vote ended", async ({
+  page,
+  wallet,
+}) => {
+  test.setTimeout(240_000);
+  const { name, proposer } = await project(wallet, "gov");
   await setBadges(wallet, name, wallet.publicKey(), [Badge.Developer]);
-  const soon = await createProposal(proposer, name, "Ship the dark theme", 90);
+  const soon = await createProposal(proposer, name, "Ship the dark theme", 60);
 
   await page.goto("/");
   await connectWallet(page);
@@ -58,6 +68,30 @@ test("propose, vote, remove a vote, revoke, veto and execute", async ({
     page.getByRole("region", { name: "Comments" }).getByText(why),
   ).toBeVisible();
 
+  // Once its vote has ended, it is executed: approved.
+  const endsAt = Number(
+    (await read.proposal(name, soon))!.vote_data.voting_ends_at,
+  );
+  await expect
+    .poll(() => Date.now() / 1000, { timeout: 120_000, intervals: [2_000] })
+    .toBeGreaterThan(endsAt + 6);
+  await page.goto(`/proposal/?id=${soon}&name=${name}`);
+  await page.getByRole("button", { name: "Execute proposal" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Execute Transaction" }).click();
+  await expect
+    .poll(async () => (await read.proposal(name, soon))?.status.tag, {
+      timeout: 120_000,
+    })
+    .toBe("Approved");
+});
+
+test("propose, remove a vote, revoke and veto", async ({ page, wallet }) => {
+  test.setTimeout(240_000);
+  const { name, proposer } = await project(wallet, "mod");
+  await page.goto("/");
+  await connectWallet(page);
+
   // A new proposal, stored on IPFS; its proposer abstains by default.
   await page.goto(`/project/?name=${name}&tab=proposals`);
   await page.getByRole("button", { name: "Submit Proposal" }).click();
@@ -74,7 +108,8 @@ test("propose, vote, remove a vote, revoke, veto and execute", async ({
   await expect(page.getByText("Your Proposal Is Live!")).toBeVisible({
     timeout: 120_000,
   });
-  const created = soon + 1;
+  // The project's first: ids count from 0.
+  const created = 0;
   expect(await read.proposal(name, created)).toMatchObject({
     title: "Fund a security audit",
     proposer: wallet.publicKey(),
@@ -106,14 +141,14 @@ test("propose, vote, remove a vote, revoke, veto and execute", async ({
     proposer,
     name,
     "Rename the project",
-    90,
+    3600,
   );
   await castVote(wallet, name, unwanted, {
     tag: "PublicVote",
     values: [
       {
         address: wallet.publicKey(),
-        weight: Badge.Developer,
+        weight: 1,
         vote_choice: { tag: "Approve", values: undefined },
       },
     ],
@@ -150,23 +185,6 @@ test("propose, vote, remove a vote, revoke, veto and execute", async ({
   await expect(
     page.getByRole("link", { name: "Read the reason" }),
   ).toBeVisible();
-
-  // Once its vote has ended, the first proposal is executed: approved.
-  const endsAt = Number(
-    (await read.proposal(name, soon))!.vote_data.voting_ends_at,
-  );
-  await expect
-    .poll(() => Date.now() / 1000, { timeout: 180_000, intervals: [5_000] })
-    .toBeGreaterThan(endsAt + 10);
-  await page.goto(`/proposal/?id=${soon}&name=${name}`);
-  await page.getByRole("button", { name: "Execute proposal" }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByRole("button", { name: "Execute Transaction" }).click();
-  await expect
-    .poll(async () => (await read.proposal(name, soon))?.status.tag, {
-      timeout: 120_000,
-    })
-    .toBe("Approved");
 });
 
 test("a maintainer quorum executes a proposal while its vote runs", async ({

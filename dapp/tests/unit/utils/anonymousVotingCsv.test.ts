@@ -1,36 +1,19 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   escapeCsvValue,
   buildDecodedVotesCsv,
 } from "../../../src/utils/anonymousVotingCsv";
 import type { DecodedVote } from "../../../src/utils/anonymousVoting";
 
-describe("escapeCsvValue", () => {
-  it("passes through simple values unchanged", () => {
-    expect(escapeCsvValue("hello")).toBe("hello");
-    expect(escapeCsvValue("1")).toBe("1");
-    expect(escapeCsvValue("")).toBe("");
-  });
-
-  it("wraps values containing commas in double quotes", () => {
-    expect(escapeCsvValue("a,b")).toBe('"a,b"');
-    expect(escapeCsvValue("1,2,3")).toBe('"1,2,3"');
-  });
-
-  it("wraps values containing newlines in double quotes", () => {
-    expect(escapeCsvValue("line1\nline2")).toBe('"line1\nline2"');
-  });
-
-  it("wraps values containing double quotes and escapes embedded quotes", () => {
-    expect(escapeCsvValue('say "hello"')).toBe('"say ""hello"""');
-  });
-
-  it("converts non-string values to string", () => {
-    expect(escapeCsvValue(42)).toBe("42");
-    expect(escapeCsvValue(null)).toBe("");
-    expect(escapeCsvValue(undefined)).toBe("");
-    expect(escapeCsvValue(0)).toBe("0");
-  });
+it.each([
+  ["plain", "plain"],
+  ["a,b", '"a,b"'],
+  ["line1\nline2", '"line1\nline2"'],
+  ['say "hi"', '"say ""hi"""'],
+  [0, "0"],
+  [null, ""],
+])("escapes %j as %s", (value, cell) => {
+  expect(escapeCsvValue(value)).toBe(cell);
 });
 
 describe("buildDecodedVotesCsv", () => {

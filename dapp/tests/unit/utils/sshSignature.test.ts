@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { expect, it } from "vitest";
 import { extractSignatureBytes } from "utils/sshSignature";
 
 const TEST_SIG = new Uint8Array([
@@ -9,41 +9,20 @@ const TEST_SIG = new Uint8Array([
   0x36, 0x87, 0xb6, 0x57, 0x1f, 0x38, 0xa7, 0xad, 0xec, 0x7d, 0x6f, 0x0f,
 ]);
 
-const TEST_SIG_BASE64 =
-  "1IKTu4KSsn7NvgbtR98PQnz/cv7ESGPmGnSlUDNJLv7O8KG35XJO8IJzMbymZLqpUsX34DaHtlcfOKet7H1vDw==";
+it("reads the 64 bytes of an ed25519 signature from base64", () => {
+  expect(
+    extractSignatureBytes(
+      "1IKTu4KSsn7NvgbtR98PQnz/cv7ESGPmGnSlUDNJLv7O8KG35XJO8IJzMbymZLqpUsX34DaHtlcfOKet7H1vDw==",
+    ),
+  ).toEqual(TEST_SIG);
+});
 
-describe("extractSignatureBytes", () => {
-  it("extracts a valid base64-encoded 64-byte signature", () => {
-    const result = extractSignatureBytes(TEST_SIG_BASE64);
-    expect(result).not.toBeNull();
-    expect(result!.length).toBe(64);
-    expect(result).toEqual(TEST_SIG);
-  });
-
-  it("extracts base64 signature with padding", () => {
-    const result = extractSignatureBytes(TEST_SIG_BASE64);
-    expect(result).toEqual(TEST_SIG);
-  });
-
-  it("rejects base64 string that decodes to wrong length (< 64 bytes)", () => {
-    const b64 = btoa("short");
-    expect(extractSignatureBytes(b64)).toBeNull();
-  });
-
-  it("rejects base64 string that decodes to wrong length (> 64 bytes)", () => {
-    const b64 = btoa("a".repeat(128));
-    expect(extractSignatureBytes(b64)).toBeNull();
-  });
-
-  it("returns null for empty string", () => {
-    expect(extractSignatureBytes("")).toBeNull();
-  });
-
-  it("returns null for whitespace-only string", () => {
-    expect(extractSignatureBytes("   \n  \t  ")).toBeNull();
-  });
-
-  it("returns null for random text", () => {
-    expect(extractSignatureBytes("this is not a signature at all")).toBeNull();
-  });
+it.each([
+  ["too short", btoa("short")],
+  ["too long", btoa("a".repeat(128))],
+  ["empty", ""],
+  ["blank", "   \n  \t  "],
+  ["not base64", "this is not a signature at all"],
+])("refuses a signature that is %s", (_, value) => {
+  expect(extractSignatureBytes(value)).toBeNull();
 });

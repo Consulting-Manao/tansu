@@ -21,7 +21,7 @@ import {
   validateOrganization,
   type TansuTomlForm,
 } from "utils/tansuToml";
-import { validateMaintainerAddress } from "utils/validations";
+import { validateStellarPrincipal } from "utils/validations";
 import { MAX_GOVERNANCE_PERIOD } from "@service/ProposalService";
 import { Button, IconButton, Input, Textarea } from "components/ui";
 
@@ -44,7 +44,7 @@ export function checkMaintainers(
 ): { rows: MaintainerRow[]; valid: boolean } {
   const checked = rows.map((row) => ({
     ...row,
-    addressError: validateMaintainerAddress(row.address),
+    addressError: validateStellarPrincipal(row.address),
     handleError: validateHandle(row.handle, label),
   }));
   return {

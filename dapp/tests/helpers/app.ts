@@ -33,14 +33,18 @@ export const acceptTermsIn = (target: Page | BrowserContext) =>
   );
 
 /**
- * Every test runs the production build against testnet, with a GHOSTSIG
- * wallet that signs with `wallet`, and fails on any uncaught page error.
+ * Every test runs the production build against testnet and fails on any
+ * uncaught page error. A test that asks for `wallet` gets a GHOSTSIG wallet
+ * signing with a funded account; the others fund nothing.
  */
 export const test = base.extend<Fixtures>({
   acceptTerms: [true, { option: true }],
-  wallet: async ({}, use) => use(await fundedKeypair()),
-  page: async ({ page, wallet, acceptTerms }, use) => {
-    await mockWallet(page.context(), wallet);
+  wallet: async ({ context }, use) => {
+    const wallet = await fundedKeypair();
+    await mockWallet(context, wallet);
+    await use(wallet);
+  },
+  page: async ({ page, acceptTerms }, use) => {
     if (acceptTerms) await acceptTermsIn(page);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
