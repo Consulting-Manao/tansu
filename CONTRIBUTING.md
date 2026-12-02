@@ -21,13 +21,10 @@ solely responsible for their contributions.
 
 Current BDFL: Pamphile Tupui Roy `@tupui`
 
-- _radicle_ is primarily used. _github_ only serves as a mirror.
+- _radicle_ holds the patches, the issues and the CI jobs.
 - For a patch to be integrated, it must be approved at least by one core team member.
-- Development discussions happen on Discord but any request **must** be formalized in _radicle_ (if really necessary on
-  _github_). This ensures a common
+- Development discussions happen on Discord but any request **must** be formalized in _radicle_. This ensures a common
   history.
-- When making a PR on _github_, Continuous Integration is provided by _Github actions_ and configuration is located at
-  `.github/workflows`.
 - Netlify is also providing some CI and is useful for all dApp related changes.
 
 ## Code
@@ -47,25 +44,17 @@ have unexpected implications. With a single commit, everything can go south!
 The `main` branch is always on a passing state: CI is green, working code,
 and an installable Python package.
 
-> Tests will be automatically launched when you will push your branch to
-> GitHub. Be mindful of this resource!
+Two Radicle jobs check your last commit: `make radicle_ci` builds and tests the
+contracts and scans the dependencies, `make radicle_lint` lints and checks the rest.
+They run in your working tree, so commit first. `rad-job show "$(git rev-parse HEAD)"`
+lists the runs, and their logs are on the `rad-ci` branch.
 
 ### Linter
 
-Apart from normal unit and integration tests, you can perform a static
-analysis of the code using black and ruff for Python, prettier for JS/MD/MDX and standard Rust formatters.
-
-This allows to spot naming errors for example as well as other style errors.
-
-The linters are the pre-commit hooks of `.pre-commit-config.yaml`: zizmor, ruff, clippy
-and rustfmt run as a Radicle job, and the dApp and website hooks run on your commits.
-`make radicle_lint` runs that job on `HEAD` (commit first;
-`rad-job show "$(git rev-parse HEAD)"` lists the run, its log is on the `rad-ci` branch).
-It needs [pre-commit](https://pre-commit.com), `rad`, `rad-job` and the Stellar CLI
-version that `.github/workflows/contract.yml` installs (the `Makefile` reads it from there):
-clippy compiles the registry manager, which imports the Tansu WASM, so the job builds it
-with the Stellar CLI first. It checks these and a clean working tree before it records a
-job. `RADICLE_CI_JOB=none make radicle_lint` runs the hooks without recording a job.
+The linters are the pre-commit hooks of `.pre-commit-config.yaml`. `make radicle_lint`
+runs `tools/lint.sh`: every hook on all files, then the dApp's unit tests and build, the
+website's build, the upload worker's types and tests, and a check that the website's copy
+of the legal texts matches `legal/`. It needs pre-commit, Bun and the Stellar CLI.
 
 ## GIT
 
@@ -78,8 +67,7 @@ More specifically, we use the Scaled Trunk-Based Development model.
 > Some additional ressources:
 > [gitflow](https://nvie.com/posts/a-successful-git-branching-model/),
 > [gitflow critique](https://barro.github.io/2016/02/a-succesful-git-branching-model-considered-harmful/),
-> [Radicle Patch](https://radicle.dev/guides/user#working-with-patches)
-> [GitHub PR](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/about-pull-request-merges).
+> [Radicle Patch](https://radicle.dev/guides/user#working-with-patches).
 
 It means that **each** new feature has to go through a new branch. Why?
 For peer review. Pushing directly on the develop without review should be
@@ -101,8 +89,7 @@ accepted. If you don't use this feature and your changes are not compliant
 ### Recipe for new feature
 
 If you want to add a modification, create a new branch branching off `main`.
-Then you can create a patch on _radicle_ or if you want to make me sad,
-a merge request on _github_. From here, the fun begins.
+Then you can create a patch on _radicle_. From here, the fun begins.
 
 > For every commit you push, the linter and tests are launched.
 

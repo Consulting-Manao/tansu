@@ -287,22 +287,10 @@ ci_checks = cargo test && cargo clippy --all-targets --all-features -- -Dwarning
 radicle_ci:  ## Build, test, lint and scan HEAD as a Radicle job
 	RADICLE_CI_CMD="make contract_build && $(ci_checks)" .radicle/ci.sh
 
-# The CI pre-commit hooks (zizmor, ruff, clippy, rustfmt) as a Radicle job of HEAD, with the
-# Stellar CLI of .github/workflows/contract.yml. Clippy compiles the registry manager, which
-# imports the Tansu WASM, so the WASM is built first. Needs pre-commit, rustup's wasm32v1-none
-# target and, when rad-job records the job, rad-job; the hooks fetch their own tools.
-stellar_cli_lint = $(shell sed -n 's|.*stellar/stellar-cli@v\([0-9.]*\).*|\1|p' .github/workflows/contract.yml)
-lint_hook = pre-commit run --all-files --show-diff-on-failure --color=always
-radicle_lint:  ## Run the CI pre-commit hooks as a Radicle job of HEAD
-	@for tool in pre-commit $(if $(filter-out rad-job,$(RADICLE_CI_JOB)),,rad-job); do \
-		command -v $$tool > /dev/null || { echo "radicle_lint needs $$tool"; exit 1; }; \
-	done
-	@v=$$(stellar --version 2> /dev/null); case "$$v" in "stellar $(stellar_cli_lint) "*) ;; \
-		*) echo "radicle_lint needs the Stellar CLI $(stellar_cli_lint) of contract.yml, found: $${v:-none}"; exit 1 ;; esac
-	@git diff --quiet HEAD || { echo "radicle_lint checks HEAD: commit your changes first"; exit 1; }
-	RADICLE_CI_CMD="stellar --version && rustup target add wasm32v1-none && stellar contract build --package tansu && \
-		$(lint_hook) zizmor && $(lint_hook) ruff-check && $(lint_hook) ruff-format && \
-		$(lint_hook) clippy && $(lint_hook) rustfmt" .radicle/ci.sh
+# Everything else, as a Radicle job of HEAD: the dApp, the website, the worker and the hooks
+# (tools/lint.sh). It runs in the working tree: commit first.
+radicle_lint:  ## Lint and check the contracts, dApp, website and worker, as a Radicle job of HEAD
+	RADICLE_CI_CMD=tools/lint.sh .radicle/ci.sh
 
 # The candidate of a release, before any tag exists. main goes to Radicle, then one Radicle
 # job of HEAD builds both contracts in the pinned image into release/<tag>/ and checks that
