@@ -31,6 +31,7 @@ import {
   modifyProposalToView,
   truncateMiddle,
 } from "utils/utils";
+import MaintainerTools from "./MaintainerTools";
 import VetoNotice from "./VetoNotice";
 
 const when = (seconds: number) =>
@@ -182,47 +183,56 @@ const ProposalHead = () => {
   }
 
   return head(
-    <>
-      <div className="flex max-w-190 flex-col gap-3">
-        <div className="flex flex-wrap gap-2">
-          <Badge tone="accent">Proposal #{proposal.id}</Badge>
-          <Badge>
-            {proposal.publicVoting ? "Public vote" : "Anonymous vote"}
-          </Badge>
-          {vetoed && <Badge tone="danger">Vetoed</Badge>}
+    <div className="flex items-start gap-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5">
+        <div className="flex max-w-190 flex-col gap-3">
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="accent">Proposal #{proposal.id}</Badge>
+            <Badge>
+              {proposal.publicVoting ? "Public vote" : "Anonymous vote"}
+            </Badge>
+            {vetoed && <Badge tone="danger">Vetoed</Badge>}
+          </div>
+          <h1 className={title}>{proposal.title}</h1>
+          <p className="text-band-muted">
+            Proposed by{" "}
+            <a
+              href={memberUrl(proposal.proposer)}
+              className="font-mono text-link underline-offset-2 hover:underline"
+            >
+              {truncateMiddle(proposal.proposer, 16)}
+            </a>
+          </p>
         </div>
-        <h1 className={title}>{proposal.title}</h1>
-        <p className="text-band-muted">
-          Proposed by{" "}
-          <a
-            href={memberUrl(proposal.proposer)}
-            className="font-mono text-link underline-offset-2 hover:underline"
-          >
-            {truncateMiddle(proposal.proposer, 16)}
-          </a>
-        </p>
-      </div>
-      <div className="mt-2 max-w-220">
-        <Timeline
-          label="Proposal"
-          steps={steps(
-            proposal,
-            delay,
-            veto?.vetoed_at,
-            !!earlyExecution(
+        <div className="mt-2">
+          <Timeline
+            label="Proposal"
+            steps={steps(
               proposal,
-              maintainers ?? [],
-              threshold,
-              delay === undefined
-                ? undefined
-                : (proposal.endDate + delay) * 1000,
-              Date.now(),
-            ),
-          )}
-        />
+              delay,
+              veto?.vetoed_at,
+              !!earlyExecution(
+                proposal,
+                maintainers ?? [],
+                threshold,
+                delay === undefined
+                  ? undefined
+                  : (proposal.endDate + delay) * 1000,
+                Date.now(),
+              ),
+            )}
+          />
+        </div>
+        {vetoed && <VetoNotice name={name} id={id} />}
       </div>
-      {vetoed && <VetoNotice name={name} id={id} />}
-    </>,
+      {/* On phones they follow the vote, under the head. */}
+      <MaintainerTools
+        name={name}
+        id={id}
+        where="head"
+        className="flex w-90 shrink-0"
+      />
+    </div>,
   );
 };
 

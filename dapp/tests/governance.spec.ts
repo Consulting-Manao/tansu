@@ -59,9 +59,10 @@ test("vote with a comment, then execute once the vote ended", async ({
     .getByRole("button", { name: "Close", exact: true })
     .first()
     .click();
+  await expect(page.getByText("Already voted", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Already Voted" }),
-  ).toBeDisabled();
+    page.getByRole("button", { name: "Vote", exact: true }),
+  ).toHaveCount(0);
   const comment = await read.voteComment(name, soon, wallet.publicKey());
   expect(await (await read.ipfs(comment!, "/comment.md")).text()).toBe(why);
   await expect(

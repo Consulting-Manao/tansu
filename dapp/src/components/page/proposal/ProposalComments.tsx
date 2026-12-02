@@ -5,7 +5,7 @@ import {
   voteCommentsQuery,
 } from "@service/ProposalService";
 import { queryClient } from "@service/queryClient";
-import { Card, CardHeader } from "components/ui";
+import { Card } from "components/ui";
 import type { ProposalView } from "types/proposal";
 import { formatDate } from "utils/formatTimeFunctions";
 import VoteCommentItem from "./VoteCommentItem";
@@ -35,37 +35,42 @@ const ProposalComments = ({ proposal }: { proposal: ProposalView }) => {
       .find((voter) => voter.address === address);
 
   return (
-    <Card aria-labelledby="vote-comments">
-      <CardHeader
-        title={<span id="vote-comments">Comments</span>}
-        action={
-          <span className="text-small text-ink-muted">
-            {comments.length} of {proposal.voters.length} voters
-          </span>
-        }
-      />
-      <ul className="flex flex-col">
-        {comments.map(({ voter, cid }) => {
-          const known = voterOf(voter);
-          return (
-            <VoteCommentItem
-              key={voter}
-              voter={voter}
-              cid={cid}
-              name={known?.name || undefined}
-              choice={showChoices ? known?.voteType : undefined}
-            />
-          );
-        })}
-      </ul>
-      {keptUntil && (
-        <p className="mt-4 border-t border-line pt-3 text-small text-ink-muted">
-          Comments are kept with the ballots until{" "}
-          {formatDate(new Date(keptUntil).toISOString())}, then the network
-          deletes them. The vote stays counted.
-        </p>
-      )}
-    </Card>
+    <section aria-labelledby="vote-comments" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id="vote-comments"
+          className="scroll-mt-6 text-card font-semibold text-ink"
+        >
+          Comments
+        </h2>
+        <span className="text-small text-ink-muted">
+          {comments.length} of {proposal.voters.length} voters
+        </span>
+      </div>
+      <Card tone="sunken">
+        <ul className="flex flex-col">
+          {comments.map(({ voter, cid }) => {
+            const known = voterOf(voter);
+            return (
+              <VoteCommentItem
+                key={voter}
+                voter={voter}
+                cid={cid}
+                name={known?.name || undefined}
+                choice={showChoices ? known?.voteType : undefined}
+              />
+            );
+          })}
+        </ul>
+        {keptUntil && (
+          <p className="mt-4 border-t border-line pt-3 text-small text-ink-muted">
+            Comments are kept with the ballots until{" "}
+            {formatDate(new Date(keptUntil).toISOString())}, then the network
+            deletes them. The vote stays counted.
+          </p>
+        )}
+      </Card>
+    </section>
   );
 };
 

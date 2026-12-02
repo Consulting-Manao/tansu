@@ -24,7 +24,10 @@ import {
 } from "../utils/anonymousVoting";
 import { encryptWithPublicKey } from "../utils/crypto";
 import { deriveProjectKey, projectKeyHex } from "../utils/projectKey";
-import { parseContractOptionString } from "../utils/utils";
+import {
+  modifyProposalFromContract,
+  parseContractOptionString,
+} from "../utils/utils";
 import { votingPowerQuery } from "./MemberService";
 import { anonymousConfigQuery } from "./ProjectService";
 import { queryClient } from "./queryClient";
@@ -289,6 +292,23 @@ export const voteCommentsQuery = (name: string, id: number) =>
       });
     },
     staleTime: MINUTE,
+  });
+
+/**
+ * What each result does: outcomes.json from IPFS, with the calls on chain.
+ * A proposal's outcomes never change and ids are not reused, so it is read
+ * once a visit (the IPFS file itself is kept by `ipfsQuery`).
+ */
+export const proposalOutcomesQuery = (name: string, id: number) =>
+  queryOptions({
+    queryKey: ["proposal-outcomes", projectKeyHex(name), id],
+    queryFn: async (): Promise<ProposalOutcome> => {
+      const raw = await queryClient.query(proposalQuery(name, id));
+      return raw
+        ? fetchProposalOutcomeData(modifyProposalFromContract(raw))
+        : {};
+    },
+    staleTime: Infinity,
   });
 
 /** Combines `useQueries` reads: the loaded ones, in order. */

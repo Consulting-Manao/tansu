@@ -1,6 +1,10 @@
 import { useStore } from "@nanostores/react";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { voteCommentsQuery } from "@service/ProposalService";
+import { queryClient } from "@service/queryClient";
 import {
+  Badge,
   Card,
   CardHeader,
   LinkButton,
@@ -9,6 +13,7 @@ import {
 } from "components/ui";
 import type { ProposalView } from "types/proposal";
 import { connectedPublicKey } from "utils/store";
+import { capitalizeFirstLetter } from "utils/utils";
 import VerifyAnonymousVotesModal from "./VerifyAnonymousVotesModal";
 import VotingResultModal from "./VotingResultModal";
 
@@ -24,17 +29,28 @@ const EyeIcon = () => (
   </svg>
 );
 
+const RESULT = {
+  approved: "success",
+  rejected: "danger",
+  cancelled: "neutral",
+} as const;
+
 /**
  * The vote so far, by weight, and who voted: a public vote's voters once
  * it ended; an anonymous vote's ballots, which its maintainers reveal with
- * the project's key while it runs too.
+ * the project's key while it runs too. While it runs it leads to the
+ * comments; once executed it shows the result. The connected member's vote
+ * (`children`) sits under it, in the same card, which stays in view on
+ * desktop when the window is tall enough.
  */
 const ProposalTally = ({
   proposal,
   maintainers,
+  children,
 }: {
   proposal: ProposalView;
   maintainers: string[];
+  children?: ReactNode;
 }) => {
   const connectedAddress = useStore(connectedPublicKey);
   const [shown, setShown] = useState<"voters" | "reveal" | null>(null);
@@ -45,8 +61,21 @@ const ProposalTally = ({
     approve.voters.length + reject.voters.length + abstain.voters.length;
   const shares = voteShares(approve.score, reject.score, abstain.score);
   const isRunning = proposal.status === "active";
+  const comments = useQuery(
+    {
+      ...voteCommentsQuery(proposal.projectName, proposal.id),
+      enabled: isRunning,
+    },
+    queryClient,
+  ).data?.length;
+  const result =
+    proposal.status === "approved" ||
+    proposal.status === "rejected" ||
+    proposal.status === "cancelled"
+      ? proposal.status
+      : null;
 
-  const action = !proposal.publicVoting ? (
+  const who = !proposal.publicVoting ? (
     isMaintainer ? (
       <LinkButton
         aria-label="Reveal the anonymous votes"
@@ -66,12 +95,31 @@ const ProposalTally = ({
       {voters === 1 ? "1 voter" : `${voters} voters`}
     </span>
   ) : undefined;
+  const commentsLink = !!comments && isRunning && (
+    <a
+      href="#vote-comments"
+      className="font-semibold text-link underline-offset-2 hover:underline"
+    >
+      {comments === 1 ? "1 comment" : `${comments} comments`}
+    </a>
+  );
 
   return (
-    <Card>
+    <Card className="self-start lg:[@media(min-height:45rem)]:sticky lg:[@media(min-height:45rem)]:top-6">
       <CardHeader
         title={isRunning ? "Tally so far" : "Tally"}
-        action={action}
+        action={
+          (result || who) && (
+            <div className="flex flex-wrap items-center gap-3">
+              {result && (
+                <Badge tone={RESULT[result]}>
+                  {capitalizeFirstLetter(result)}
+                </Badge>
+              )}
+              {who}
+            </div>
+          )
+        }
       />
       {!proposal.publicVoting ? (
         <p className="text-ink-muted">
@@ -112,9 +160,14 @@ const ProposalTally = ({
           />
           <p className="figures-tabular text-small text-ink-muted">
             Weighted by badges · {shares.total.toLocaleString()} cast
+            {commentsLink && <> · {commentsLink}</>}
           </p>
         </div>
       )}
+      {commentsLink && (!proposal.publicVoting || shares.total === 0) && (
+        <p className="mt-4 text-small">{commentsLink}</p>
+      )}
+      {children}
       {shown === "voters" && (
         <VotingResultModal
           projectName={proposal.projectName}
