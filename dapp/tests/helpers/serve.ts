@@ -18,7 +18,12 @@ import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const dist = fileURLToPath(new URL("../../dist/", import.meta.url));
+// update.spec.ts serves its own copy, which its deploy replaces.
+const dist = join(
+  process.env.E2E_DIST ??
+    fileURLToPath(new URL("../../dist/", import.meta.url)),
+  "/",
+);
 const types: Record<string, string> = {
   ".css": "text/css",
   ".html": "text/html",

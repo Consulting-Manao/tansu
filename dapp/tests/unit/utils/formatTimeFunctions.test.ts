@@ -1,155 +1,39 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  formatTime,
   formatDate,
   formatDateTime,
   calculateDateDifference,
   formatUtcDate,
 } from "../../../src/utils/formatTimeFunctions";
 
-describe("formatTime", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    // Freeze time to a known date: 2026-06-15 (Monday)
-    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('returns "Today, …" for today\'s dates', () => {
-    const result = formatTime("2026-06-15T08:30:00Z");
-    expect(result).toContain("Today");
-  });
-
-  it("returns a formatted date for non-today dates", () => {
-    const result = formatTime("2026-06-14T08:30:00Z");
-    expect(result).not.toContain("Today");
-    expect(result).toContain("Jun");
-  });
-
-  it("returns a formatted date for dates in a different month", () => {
-    const result = formatTime("2026-05-01T00:00:00Z");
-    expect(result).toContain("May");
-  });
-
-  it("returns a formatted date for dates in a different year", () => {
-    const result = formatTime("2025-12-25T00:00:00Z");
-    expect(result).toContain("2025");
-  });
+it("writes dates day first, in the reader's time zone", () => {
+  // A local date: the same in every time zone the tests run in.
+  const date = new Date(2026, 0, 1, 9, 5).toISOString();
+  expect(formatDate(date)).toBe("1 Jan 2026");
+  expect(formatDateTime(date)).toBe("1 Jan 2026, 09:05");
 });
 
-describe("formatDate", () => {
-  it("formats a date string in en-GB format", () => {
-    const result = formatDate("2026-06-15T00:00:00Z");
-    expect(result).toContain("15");
-    expect(result).toContain("Jun");
-    expect(result).toContain("2026");
-  });
-
-  it("handles end-of-year dates", () => {
-    const result = formatDate("2026-12-31T00:00:00Z");
-    expect(result).toContain("Dec");
-  });
-
-  it("formats early dates in the year", () => {
-    const result = formatDate("2026-01-01T00:00:00Z");
-    expect(result).toContain("Jan");
-    expect(result).toContain("1");
-  });
+it("writes ledger times in UTC", () => {
+  expect(formatUtcDate(Date.parse("2026-12-31T23:59:00Z") / 1000)).toBe(
+    "31 Dec 2026, 23:59",
+  );
 });
 
-describe("formatDateTime", () => {
-  it("includes both date and time components", () => {
-    const result = formatDateTime("2026-06-15T14:30:00Z");
-    expect(result).toContain("15");
-    expect(result).toContain("Jun");
-    expect(result).toContain("2026");
-    // Should include a time component — the exact format depends on locale/timezone
-    expect(result).toMatch(/\d{1,2}:\d{2}/);
-  });
-});
-
-describe("calculateDateDifference", () => {
+describe("days left in a vote", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
   });
+  afterEach(() => vi.useRealTimers());
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("returns null for past dates", () => {
-    const result = calculateDateDifference(
-      Math.floor(new Date("2026-06-10T00:00:00Z").getTime() / 1000),
-    );
-    expect(result).toBeNull();
-  });
-
-  it("returns null for today", () => {
-    const now = Math.floor(Date.now() / 1000);
-    const result = calculateDateDifference(now);
-    expect(result).toBeNull();
-  });
-
-  it('returns "1 day" for tomorrow', () => {
-    const tomorrow = Math.floor(
-      new Date("2026-06-16T12:00:00Z").getTime() / 1000,
-    );
-    const result = calculateDateDifference(tomorrow);
-    expect(result).toBe("1 day");
-  });
-
-  it('returns "X days" for future dates more than 1 day away', () => {
-    const future = Math.floor(
-      new Date("2026-06-20T12:00:00Z").getTime() / 1000,
-    );
-    const result = calculateDateDifference(future);
-    expect(result).toBe("5 days");
-  });
-
-  it("returns 1 day for a date 12 hours in the future (ceil rounds up)", () => {
-    // Frozen time: 2026-06-15T12:00:00Z
-    // Input: 2026-06-16T00:00:00Z => diff = 12h => ceil(0.5) = 1
-    const soon = Math.floor(new Date("2026-06-16T00:00:00Z").getTime() / 1000);
-    const result = calculateDateDifference(soon);
-    expect(result).toBe("1 day");
-  });
-});
-
-describe("formatUtcDate", () => {
-  it("formats a timestamp with UTC timezone", () => {
-    // 2026-06-15T14:30:00Z as a Unix timestamp
-    const timestamp = Math.floor(
-      new Date("2026-06-15T14:30:00Z").getTime() / 1000,
-    );
-    const result = formatUtcDate(timestamp);
-    expect(result).toContain("15");
-    expect(result).toContain("Jun");
-    expect(result).toContain("2026");
-    expect(result).toMatch(/\d{1,2}:\d{2}/);
-  });
-
-  it("includes day, month, year, hour, and minute", () => {
-    const timestamp = Math.floor(
-      new Date("2026-12-31T23:59:00Z").getTime() / 1000,
-    );
-    const result = formatUtcDate(timestamp);
-    expect(result).toContain("31");
-    expect(result).toContain("Dec");
-    expect(result).toContain("2026");
-    expect(result).toContain("23");
-    expect(result).toContain("59");
-  });
-
-  it("formats dates with leading zeros for single-digit hours and minutes", () => {
-    const timestamp = Math.floor(
-      new Date("2026-01-01T09:05:00Z").getTime() / 1000,
-    );
-    const result = formatUtcDate(timestamp);
-    expect(result).toContain("09");
-    expect(result).toContain("05");
+  it.each([
+    [-1, null],
+    [0, null],
+    [1, "1 day"],
+    [86_400, "1 day"],
+    [86_401, "2 days"],
+    [5 * 86_400, "5 days"],
+  ])("%i seconds left: %s", (left, expected) => {
+    expect(calculateDateDifference(Date.now() / 1000 + left)).toBe(expected);
   });
 });

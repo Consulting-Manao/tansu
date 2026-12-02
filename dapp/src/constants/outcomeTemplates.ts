@@ -38,7 +38,7 @@ export interface OutcomeTemplate {
   contract?: OutcomeTemplateContract;
 }
 
-export const OUTCOME_TEMPLATES: OutcomeTemplate[] = [
+const OUTCOME_TEMPLATES: OutcomeTemplate[] = [
   // ---------------------------------------------------------------- Approved
   {
     id: "interact-stellar-registry",
@@ -100,12 +100,6 @@ export const getOutcomeTemplatesByType = (
   return OUTCOME_TEMPLATES.filter(
     (template) => template.outcomeType === outcomeType,
   );
-};
-
-export const getOutcomeTemplateById = (
-  id: string,
-): OutcomeTemplate | undefined => {
-  return OUTCOME_TEMPLATES.find((template) => template.id === id);
 };
 
 /** Which parts of an outcome a template pre-fills (used by the selector UI). */

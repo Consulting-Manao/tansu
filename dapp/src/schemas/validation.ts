@@ -6,18 +6,11 @@ import { isSupportedRepositoryUrl } from "../utils/editLinkFunctions";
  * Type-safe, composable validation for all form inputs and data.
  */
 
-// Stellar account address (G...).
-export const stellarAddressSchema = z
-  .string()
-  .min(1, "Stellar address is required")
-  .length(56, "Stellar address must be 56 characters long")
-  .regex(/^G[A-Z0-9]{55}$/, "Enter a valid Stellar account address (G...)");
-
 // Stellar principal: account (G...) or Soroban contract (C...).
 // Used where the on-chain contract treats both as equivalent authorizers via
 // require_auth() — notably project maintainers, where a contract address can
 // be a DAO, multisig, or other contract acting on the project's behalf.
-export const stellarPrincipalSchema = z
+const stellarPrincipalSchema = z
   .string()
   .min(1, "Stellar address is required")
   .length(56, "Stellar address must be 56 characters long")
@@ -91,15 +84,12 @@ function validateField<T>(
 export const validateProjectName = (name: string): string | null =>
   validateField(projectNameSchema, name);
 
-// Members and voters can be accounts or smart accounts (Nido).
+// Maintainers, members and voters can be accounts or smart accounts (Nido).
 export const validateStellarPrincipal = (address: string): string | null =>
   validateField(stellarPrincipalSchema, address);
 
 export const validateGithubUrl = (url: string): string | null =>
   validateField(githubUrlSchema, url);
-
-export const validateMaintainerAddress = (address: string): string | null =>
-  validateField(stellarPrincipalSchema, address);
 
 export const validateUrl = (url: string, required = false): string | null =>
   validateField(required ? httpsUrlSchema : optionalHttpsUrlSchema, url);

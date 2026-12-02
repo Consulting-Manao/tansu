@@ -40,11 +40,6 @@ export function stroopsToTokenUnits(stroops: bigint, decimals: number): bigint {
   return stroops / scale;
 }
 
-/** Whole tokens → stroops/smallest-unit for on-chain transfer. */
-export function tokenUnitsToStroops(tokens: bigint, decimals: number): bigint {
-  return tokens * tokenScale(decimals);
-}
-
 /**
  * Max votable weight in whole token units (matches on-chain u32 weight).
  */

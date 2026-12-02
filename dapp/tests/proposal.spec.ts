@@ -3,6 +3,7 @@ import { Badge } from "../packages/tansu/src/index.ts";
 import { expect, test } from "./helpers/app";
 import { E2E_ENV } from "./helpers/env";
 import {
+  castVote,
   createProposal,
   fundedKeypair,
   join,
@@ -35,7 +36,7 @@ test("outcome calls land in their slots, typed, and execute", async ({
   page,
   wallet,
 }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(300_000);
   const name = uniqueName("calls");
   const proposer = await fundedKeypair();
   await registerProject(name, [wallet], {
@@ -105,39 +106,39 @@ test("outcome calls land in their slots, typed, and execute", async ({
   // approved slot is the filler executes too. A call picked by a Registry
   // name is checked again at execution: the typed call's name now points to
   // another contract, the Registry call's still to its own.
-  // Each proposal is approved as soon as it exists: an upload can take a
-  // minute, longer than its voting window.
+  // The sole maintainer approves each one: its quorum opens execution at once
+  // (governance.spec.ts votes through the page and executes at the deadline).
   const approve = async (id: number) => {
-    await page.goto(`/proposal/?id=${id}&name=${name}`);
-    await page.getByRole("button", { name: "Vote", exact: true }).click();
-    await page.getByText("Approve", { exact: true }).click();
-    await page
-      .getByRole("button", { name: "Vote", exact: true })
-      .last()
-      .click();
-    await expect(
-      page.getByText("Your vote was submitted successfully."),
-    ).toBeVisible({ timeout: 120_000 });
+    await castVote(wallet, name, id, {
+      tag: "PublicVote",
+      values: [
+        {
+          address: wallet.publicKey(),
+          weight: Badge.Developer,
+          vote_choice: { tag: "Approve", values: undefined },
+        },
+      ],
+    });
     return id;
   };
-  const typed = await approve(
-    await createProposal(proposer, name, "Typed call", 120, {
-      outcomeContracts: calls,
-      outcomes: registryOutcome(XLM, "balance"),
-    }),
-  );
-  const filler = await approve(
-    await createProposal(proposer, name, "Filler call", 120, {
-      outcomeContracts: [calls[1], calls[1], calls[2]],
-    }),
-  );
   const registryCall = {
     address: REGISTRY,
     execute_fn: "fetch_contract_id",
     args: [nativeToScVal("registry", { type: "string" })],
   };
+  const typed = await approve(
+    await createProposal(proposer, name, "Typed call", 3600, {
+      outcomeContracts: calls,
+      outcomes: registryOutcome(XLM, "balance"),
+    }),
+  );
+  const filler = await approve(
+    await createProposal(proposer, name, "Filler call", 3600, {
+      outcomeContracts: [calls[1], calls[1], calls[2]],
+    }),
+  );
   const named = await approve(
-    await createProposal(proposer, name, "Registry call", 120, {
+    await createProposal(proposer, name, "Registry call", 3600, {
       outcomeContracts: [registryCall],
       outcomes: registryOutcome(REGISTRY, "fetch_contract_id"),
     }),
@@ -146,12 +147,6 @@ test("outcome calls land in their slots, typed, and execute", async ({
     [typed]: `now points to ${REGISTRY}`,
     [named]: "still points to the contract this proposal calls",
   };
-  const endsAt = Number(
-    (await read.proposal(name, named))!.vote_data.voting_ends_at,
-  );
-  await expect
-    .poll(() => Date.now() / 1000, { timeout: 180_000, intervals: [5_000] })
-    .toBeGreaterThan(endsAt + 10);
   for (const id of [typed, filler, named]) {
     await page.goto(`/proposal/?id=${id}&name=${name}`);
     await page.getByRole("button", { name: "Execute proposal" }).click();
