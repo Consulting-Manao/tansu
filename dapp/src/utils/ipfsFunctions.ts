@@ -1,6 +1,6 @@
 /**
  * IPFS gateway and fetch helpers. One read path: `ipfsQuery` (CID + path) →
- * remembered misses → gateways.
+ * remembered misses → gateways, paced and retried.
  */
 
 import { queryOptions } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { parse } from "smol-toml";
 
 import { isValidCid } from "./contentHashes";
 import { DeadlineError, fetchWithin } from "./deadline";
+import { backOff, spendGatewayBurst, takeGatewayTurn } from "./gatewayPace";
 import {
   classifyIpfsFailure,
   clearIpfsMisses,
@@ -32,6 +33,9 @@ const DEFAULT_IPFS_TIMEOUT_MS = 10000;
 const PER_ATTEMPT_MS = 10000;
 // A file no gateway answered for is not asked for again for this long.
 const STALL_MS = 60 * 60 * 1000;
+// Tries of a read that is refused or fails for now: the waits between them add
+// up to more than a minute, the span of the gateway's limit.
+const READ_TRIES = 8;
 
 type FetchFromIpfsOptions = {
   timeoutMs?: number;
@@ -42,9 +46,11 @@ function normalizePath(path: string): string {
 }
 
 /**
- * Core IPFS fetch: CID + path, tried on each gateway in order. Read through
- * `ipfsQuery`, which keeps the answers; this only remembers final misses,
- * and for an hour a file no gateway answered for within the deadline.
+ * Core IPFS fetch: CID + path, tried on each gateway in order, each try in its
+ * turn (`gatewayPace`). A refusal (429, which reaches a page as a failed
+ * fetch) or a server error is tried again after a random exponential backoff.
+ * Read through `ipfsQuery`, which keeps the answers; this only remembers final
+ * misses, and for an hour a file no gateway answered for within the deadline.
  */
 export async function fetchFromIpfs(
   cid: string,
@@ -68,24 +74,39 @@ export async function fetchFromIpfs(
 
   for (let i = 0; i < GATEWAYS.length; i++) {
     const gateway = GATEWAYS[i]!;
-    try {
-      const res = await fetchWithin(
-        gateway.buildUrl(cid, pathNorm),
-        {},
-        attemptMs,
-      );
-      if (!res.ok) {
+    for (let tries = 1; ; tries++) {
+      // Outside the deadline: waiting for a turn is not the gateway's silence.
+      await takeGatewayTurn();
+      // A failed fetch is how a page sees a 429.
+      let refused = true;
+      try {
+        const res = await fetchWithin(
+          gateway.buildUrl(cid, pathNorm),
+          {},
+          attemptMs,
+        );
+        if (res.ok) return res;
         lastError = new Error(`HTTP ${res.status} from ${gateway.name}`);
         // Only a 504 body tells a dead CID from a slow one.
         const body = res.status === 504 ? await res.text() : "";
         const scope = classifyIpfsFailure(res.status, body);
-        if (scope) misses.push({ scope, status: res.status });
-        continue;
+        if (scope) {
+          misses.push({ scope, status: res.status });
+          break;
+        }
+        if (res.status !== 429 && res.status < 500) break;
+        // A server error is one file's trouble: the others go on as before.
+        refused = res.status === 429;
+      } catch (err) {
+        lastError = err;
+        if (err instanceof DeadlineError) {
+          stalls++;
+          break;
+        }
       }
-      return res;
-    } catch (err) {
-      lastError = err;
-      if (err instanceof DeadlineError) stalls++;
+      if (refused) spendGatewayBurst();
+      if (tries === READ_TRIES) break;
+      await backOff(tries);
     }
   }
 
@@ -107,7 +128,8 @@ export async function fetchFromIpfs(
  * never refetched, and `null` (the gateway says the file is not there) is
  * final too. A dead CID, a stall or a temporary failure throws: the first two
  * are not cached, since a re-upload revives the CID, and the miss cache
- * already spares their requests; they are not retried either.
+ * already spares their requests. `fetchFromIpfs` retries, so the query does
+ * not.
  */
 export const ipfsQuery = (cid: string, path: string) =>
   queryOptions({
@@ -128,8 +150,7 @@ export const ipfsQuery = (cid: string, path: string) =>
       }
     },
     staleTime: Infinity,
-    retry: (failures, error) =>
-      !(error instanceof IpfsMissError) && failures < 2,
+    retry: false,
   });
 
 /** A tansu.toml's data; `undefined` when missing or not a Tansu file. */
@@ -241,7 +262,7 @@ export async function checkIpfsService(): Promise<void> {
   if (!response.ok) throw notReachable;
 }
 
-/** Tries of an upload, a doubling second apart. */
+/** Tries of an upload, a random exponential backoff apart. */
 export const UPLOAD_TRIES = 5;
 
 /**
@@ -327,9 +348,7 @@ export async function uploadToIpfsProxy(params: {
       return await uploadOnce();
     } catch (error) {
       if (attempt === UPLOAD_TRIES) throw error;
-      await new Promise((resolve) =>
-        setTimeout(resolve, 1_000 * 2 ** (attempt - 1)),
-      );
+      await backOff(attempt);
     }
   }
 }
