@@ -29,8 +29,22 @@ const ConnectButton = () => {
     <Button
       data-connect
       disabled={!isReady}
-      // Closing the wallet picker is not an error.
-      onClick={() => connect().catch(() => {})}
+      onClick={(event) => {
+        // Where the wallet picker grows from (global.css).
+        const root = document.documentElement;
+        const button = event.currentTarget.getBoundingClientRect();
+        const x = button.x + button.width / 2 - root.clientWidth / 2;
+        const y = button.y + button.height / 2 - root.clientHeight / 2;
+        root.style.setProperty("--wallet-x", `${x}px`);
+        root.style.setProperty("--wallet-y", `${y}px`);
+        connect()
+          // Closing the wallet picker is not an error.
+          .catch(() => {})
+          .finally(() => {
+            root.style.removeProperty("--wallet-x");
+            root.style.removeProperty("--wallet-y");
+          });
+      }}
       aria-label="Connect wallet to start using Tansu"
     >
       Connect

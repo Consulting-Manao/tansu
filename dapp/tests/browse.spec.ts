@@ -77,6 +77,26 @@ test.describe("browsing without a wallet", () => {
   });
 });
 
+test("the wallet picker grows from Connect and lists every wallet", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const root = page.locator("html");
+  await page.locator("[data-connect]").first().click();
+  const picker = page.locator(".stellar-wallets-kit > section");
+  // Set from the first opening on, before the wallets kit has even loaded.
+  await expect(root).toHaveAttribute("style", /--wallet-x/);
+  await expect(picker).toHaveCSS("animation-name", "wallet-picker-in");
+  const wallets = picker.getByRole("listitem");
+  await expect(wallets.filter({ hasText: "GHOSTSIG" })).toBeVisible();
+  await wallets.last().scrollIntoViewIfNeeded();
+  await expect(wallets.last()).toBeInViewport();
+  await expect(picker.getByRole("heading")).toBeInViewport();
+  await picker.locator("header > div:last-child button").click();
+  await expect(picker).toHaveCount(0);
+  await expect(root).not.toHaveAttribute("style", /--wallet-x/);
+});
+
 test("no page scrolls sideways on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   for (const path of [

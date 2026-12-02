@@ -319,3 +319,68 @@ input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* The wallet picker is the Stellar Wallets Kit's modal. It takes the tokens
+   through the kit's theme (components/stellar-wallets-kit.ts); these rules
+   reach what the theme cannot. The kit's class names are hashed, so they
+   select by structure, and its classes are all !important, so these are too. */
+.stellar-wallets-kit > div {
+  background: var(--ds-scrim) !important;
+}
+.stellar-wallets-kit > section {
+  border: 1px solid var(--ds-line) !important;
+  box-shadow: var(--ds-shadow-float) !important;
+  overflow: hidden !important;
+}
+/* The wallets scroll between the header and the footer, which stay put. */
+.stellar-wallets-kit > section > div:nth-child(2) {
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+.stellar-wallets-kit header {
+  border-bottom: 1px solid var(--ds-line) !important;
+}
+.stellar-wallets-kit header h1 {
+  font-size: var(--text-ui) !important;
+}
+.stellar-wallets-kit header button:hover {
+  background-color: var(--ds-sunken) !important;
+}
+/* The list's grid names no column: without one, rows are as wide as the
+   longest name. */
+.stellar-wallets-kit ul {
+  grid-template-columns: 1fr !important;
+}
+.stellar-wallets-kit li {
+  width: 100% !important;
+  border-radius: var(--radius-card) !important;
+}
+.stellar-wallets-kit li:hover {
+  background-color: var(--ds-sunken) !important;
+  border-color: var(--ds-line-strong) !important;
+}
+.stellar-wallets-kit li:active {
+  background-color: var(--ds-accent-soft) !important;
+  border-color: var(--ds-accent) !important;
+}
+.stellar-wallets-kit footer {
+  color: var(--ds-ink-subtle) !important;
+}
+.stellar-wallets-kit footer a {
+  color: var(--ds-link) !important;
+}
+
+/* The picker grows out of the Connect button, which sets --wallet-x and
+   --wallet-y to its offset from the middle of the window (ConnectButton);
+   opened from anywhere else, it grows from the middle. */
+@media (prefers-reduced-motion: no-preference) {
+  .stellar-wallets-kit > section {
+    animation: wallet-picker-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes wallet-picker-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--wallet-x, 0px), var(--wallet-y, 0px)) scale(0.05);
+  }
+}
