@@ -270,6 +270,38 @@ dapp_ipfs:  ## Point the dApp on xlm.sh at the IPFS CID given as cid=<cid>, sign
 	--data-name app.xlm_sh.ipfs \
 	--data-value $$(printf %s '$(cid)' | xxd -p | tr -d '\n')
 
+# --------- Dependencies --------- #
+
+# oven/bun 1.4.5 and rust 1.100.0, pinned as the release image
+bun_image = docker.io/oven/bun@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18
+rust_image = docker.io/library/rust@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254
+
+# A container of engine= gets the tracked files through a pipe, so no .env, key or .git
+in_container = set -o pipefail; git ls-files -z | COPYFILE_DISABLE=1 tar -c --no-xattrs --null -T - | \
+	$(subst apple-container,container,$(engine)) run --rm -i $(build_flags)
+# Neither Cargo nor Bun takes a release younger than cooldown= days, so that an unattended run
+# is less likely to pick up a bad one; cooldown=0 takes today's. typescript-eslint and astro
+# check do not support TypeScript 7 yet, so the dApp's stays as it is.
+cooldown = 7
+bun_update = bun update --latest --lockfile-only --minimum-release-age $$(($(cooldown) * 86400))
+bun_dirs = dapp website dapp/workers/ipfs-delegation
+cargo_manifests = Cargo.toml $(wildcard contracts/*/Cargo.toml)
+
+# Only the manifests and lockfiles come back. cargo-edit raises the requirements, majors included.
+.PHONY: deps_update
+deps_update:  ## Update Cargo and Bun dependencies to their latest releases, in containers (engine=)
+	$(in_container) $(rust_image) sh -c 'mkdir /tmp/src && cd /tmp/src && tar -x && \
+		export CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="$(cooldown) days" && \
+		cargo install cargo-edit@0.13.14 --locked >&2 && \
+		cargo upgrade --incompatible --pinned --recursive false >&2 && cargo update >&2 && \
+		tar -c Cargo.lock $(cargo_manifests)' | tar -x
+	$(in_container) $(bun_image) sh -c 'mkdir /tmp/src && cd /tmp/src && tar -x && \
+		(cd dapp && $(bun_update) "!typescript" >&2) && \
+		(cd website && $(bun_update) >&2) && \
+		(cd dapp/workers/ipfs-delegation && $(bun_update) >&2) && \
+		tar -c $(foreach dir,$(bun_dirs),$(dir)/package.json $(dir)/bun.lock)' | tar -x
+	git diff --stat
+
 # --------- Radicle --------- #
 
 # .radicle is the radicle-ci-cd submodule: git submodule update --init

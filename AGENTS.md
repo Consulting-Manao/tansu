@@ -39,6 +39,14 @@ make rust-lint             # cargo clippy --all-targets --all-features -- -Dwarn
 make contract_bindings     # regenerate TS bindings into dapp/packages/* (builds first)
 ```
 
+### Dependencies (repo root)
+
+```bash
+make deps_update           # Cargo and Bun to their latest releases, in containers (engine=apple-container or docker)
+```
+
+It takes the latest releases, major versions and exact pins included, once they are 7 days old (`cooldown=0` takes today's); within 7 days of a hand update, it rolls the younger ones back. The dApp's TypeScript is held. cargo-edit does not know the cooldown, so a direct Rust dependency released within it can make the run fail ("too new"). Review `git diff`, commit, then check it with `make radicle_ci` and `make radicle_lint`: the new code first runs there. The container images, the cargo-edit version, the dApp's TypeScript, GitHub action pins and pre-commit hooks are updated by hand.
+
 ### dApp (run from `dapp/`)
 
 ```bash
@@ -183,7 +191,7 @@ Only what is particular to this repository; the tools' own docs cover the rest.
 - **Astro 7**, static output (`dapp/astro.config.mjs`). Pages are `.astro`; interactivity is React islands with a client directive (`client:only="react"` for anything that reads the address, the wallet or IndexedDB). Props passed to an island must be serializable. Islands are separate React roots: no shared provider, so queries take the one `queryClient` explicitly.
 - **React 19** in the islands. The kit (`components/ui/`) stays React-18-safe because the design canvas mounts it.
 - **Tailwind v4** through `@tailwindcss/postcss`; the theme lives in `src/styles/global.css` (see "Tokens and type"). Variant classes are written out in full: Tailwind only reads whole literals.
-- **Bun** runs scripts, installs (text `bun.lock`, which Trivy and Dependabot read) and runs `bunx` tools; prefer it in new scripts and docs.
+- **Bun** runs scripts, installs (text `bun.lock`, which Trivy reads) and runs `bunx` tools; prefer it in new scripts and docs.
 - **Playwright journeys** (`dapp/tests/*.spec.ts`, `dapp/playwright.config.ts`, run with `bun run test`):
   - They run the production build (`bun run build`, served from `dist/` on port 4321, the origin the testnet upload worker accepts) against **testnet**: the Tansu contract, Soroban RPC, Horizon, the IPFS upload worker and git hosts are real. Only the wallet UI is faked: `tests/helpers/wallet.ts` answers the GHOSTSIG popup protocol and signs with a friendbot-funded account (the `wallet` fixture in `app.ts`, funded only for a test that asks for it).
   - Set up what a journey starts from through the bindings in `tests/helpers/testnet.ts` (`registerProject`, `updateConfig`, `join`, `setBadges`, `setSubProjects`, `createProposal`, `castVote`), drive the journey itself through the UI, and assert on-chain state with `read.*` (IPFS files through `read.ipfs`, payments through `read.lastPayment`). Register projects with short governance periods (`minVotingPeriod`, `executeDelay`) to vote on and execute a proposal within one test; execute through the maintainer quorum (the sole maintainer's ballot opens execution at once) rather than waiting out a vote: only `governance` executes at the deadline. A ballot a journey needs but does not test goes through `castVote`. Name everything with `uniqueName()`: runs share the testnet contract.
