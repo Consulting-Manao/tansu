@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lint and check the contracts, the dApp, the website and the upload worker: every pre-commit
-# hook on all files, then what the hooks do not cover. `make radicle_lint` runs it as a Radicle
-# job of HEAD. It works on the working tree and the hooks rewrite what they fix: commit first.
+# hook on all files, then what the hooks do not cover. `make radicle_ci` runs it after the
+# contracts' checks. It works on the working tree and the hooks rewrite what they fix: commit first.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
