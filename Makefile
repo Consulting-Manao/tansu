@@ -39,12 +39,15 @@ ifndef image
    override image = docker.io/stellar/stellar-cli@sha256:038a39c82927d7fa32066ed8fea9e44b402b0bdecf483450a2bbe2c7c0daba11
 endif
 
-# The container engine of the release build, as the Stellar CLI names it (`apple-container`
-# or `docker`), and the resources the build gets: Apple's engine starts a container with
-# 1 GiB, which the compiler outgrows.
+# The container engine of every target that runs one (the release build, deps_update, the
+# e2e network): `docker`, `apple-container`, or `podman` for deps_update and the e2e network.
+# Apple's (1.7.1) dropped connections to the e2e network's published port under the
+# journeys' load, then hung removing it. The resources a container gets: Apple's engine
+# starts one with 1 GiB, which the compiler outgrows.
 ifndef engine
-   override engine = apple-container
+   override engine = docker
 endif
+container_cli = $(subst apple-container,container,$(engine))
 
 ifndef build_flags
    override build_flags = --memory 4g --cpus 4
@@ -133,26 +136,22 @@ contract_test:
 
 # --------- dApp E2E --------- #
 
-# The local network of the e2e journeys answers on this port, in a container
-# of this engine: `docker`, or `container` for Apple's (which has stopped
-# stellar-core with SIGSEGV after about 13 minutes on this image).
+# The local network of the e2e journeys answers on this port, in a container of engine=.
 ifndef e2e_port
    override e2e_port = 8000
 endif
 
-ifndef e2e_engine
-   override e2e_engine = docker
-endif
-
-e2e: e2e_network  ## Run the dApp's e2e journeys on a local network with this branch's contracts
-	cd dapp && bun run test
+# Each run starts a new network and removes it after, whatever the result.
+e2e: e2e_network  ## Run the dApp's e2e journeys on a new local network with this branch's contracts
+	cd dapp && bun run test; status=$$?; $(container_cli) rm -f tansu-e2e; exit $$status
 
 # The network has the Testnet passphrase: the GHOSTSIG wallet of the journeys
 # knows no other test network.
-e2e_network: target/stellar-registry.wasm  ## Start the local network (kept between runs) and deploy this branch's contracts on it
+e2e_network: target/stellar-registry.wasm  ## Start a new local network and deploy this branch's contracts on it
 	stellar contract build --optimize --package tansu
 	stellar contract build --optimize --package tansu-executor
-	$(e2e_engine) start tansu-e2e || $(e2e_engine) run --detach --name tansu-e2e \
+	-$(container_cli) rm -f tansu-e2e
+	$(container_cli) run --detach --name tansu-e2e \
 	$(build_flags) -p $(e2e_port):8000 -e NETWORK_PASSPHRASE="Test SDF Network ; September 2015" \
 	docker.io/stellar/quickstart:latest --local --limits testnet
 	dapp/tests/deploy.sh $(e2e_port)
@@ -309,7 +308,7 @@ rust_image = docker.io/library/rust@sha256:e84068000361bf3d4a5ba2b7647f62893528b
 
 # A container of engine= gets the tracked files through a pipe, so no .env, key or .git
 in_container = set -o pipefail; git ls-files -z | COPYFILE_DISABLE=1 tar -c --no-xattrs --null -T - | \
-	$(subst apple-container,container,$(engine)) run --rm -i $(build_flags)
+	$(container_cli) run --rm -i $(build_flags)
 # Neither Cargo nor Bun takes a release younger than cooldown= days, so that an unattended run
 # is less likely to pick up a bad one; cooldown=0 takes today's. typescript-eslint and astro
 # check do not support TypeScript 7 yet, so the dApp's stays as it is.

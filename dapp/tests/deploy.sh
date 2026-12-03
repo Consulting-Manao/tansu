@@ -19,7 +19,12 @@ N=(--rpc-url "$HOST/rpc" --network-passphrase "$PASSPHRASE" --source-account "$S
 stellar contract asset deploy --asset native "${N[@]}" 2>/dev/null || true
 XLM=$(stellar contract id asset --asset native --rpc-url "$HOST/rpc" --network-passphrase "$PASSPHRASE")
 EXECUTOR=$(stellar contract deploy --wasm $WASM/tansu_executor.wasm "${N[@]}")
-TANSU=$(stellar contract deploy --wasm $WASM/tansu.wasm "${N[@]}" -- --admin "$ADMIN" --collateral "$XLM" --executor "$EXECUTOR")
+# The network applies the testnet limits a few ledgers after friendbot answers; until
+# then, Tansu's deploy exceeds the default ones. A minute at most.
+for _ in {1..30}; do
+  TANSU=$(stellar contract deploy --wasm $WASM/tansu.wasm "${N[@]}" -- --admin "$ADMIN" --collateral "$XLM" --executor "$EXECUTOR") && break
+  sleep 2
+done
 stellar contract invoke --id "$TANSU" "${N[@]}" -- pause --admin "$ADMIN" --paused false
 # The root Registry resolves its own name, `registry`, as on testnet.
 REGISTRY=$(stellar contract deploy --wasm ../target/stellar-registry.wasm "${N[@]}" -- --admin "$ADMIN" --manager "\"$ADMIN\"" --is_root true)

@@ -137,7 +137,7 @@ tag=v4.0.0 wasm=release/v4.0.0/tansu_v4.0.0.wasm network=mainnet
 1. **Candidate.** Commit what must go in (the build is the commit, the checks run in the
    working tree). The command pushes `main` to Radicle, builds both contracts into
    `release/<tag>/` and checks that build, as one Radicle job; nothing is tagged. The
-   build runs in Apple's `container` with 4 GiB (`engine=docker` and `build_flags=`
+   build runs in Docker with 4 GiB (`engine=apple-container` and `build_flags=`
    change that). Read the run and its log: the hashes, the number of tests, no finding.
    After a failure, fix, commit, move `release/<tag>/` away and run it again.
 

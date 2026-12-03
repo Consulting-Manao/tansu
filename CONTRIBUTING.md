@@ -188,7 +188,7 @@ The commands to copy are the
 1. `make radicle_release_candidate tag=v3.0.1`, on the commit of `main` to release. It
    pushes `main` to Radicle, builds both contracts from that commit in the Stellar CLI
    image the Makefile pins by digest (a single-architecture one; `image=` overrides, and
-   `engine=docker` replaces Apple's `container`), with SEP-58 build/source fields
+   `engine=apple-container` replaces Docker with Apple's `container`), with SEP-58 build/source fields
    and a SEP-55 `source_repo` in each WASM, and runs the checks on that build: the tests
    with the release WASM, clippy, the format, and Trivy on the tree and on the SBOM. All
    of it is one Radicle job of the commit; `rad-job show "$(git rev-parse HEAD)"` lists
