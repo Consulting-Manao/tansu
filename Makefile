@@ -162,8 +162,8 @@ e2e: e2e_network  ## Run the dApp's e2e journeys on a local network with this br
 e2e_network: target/stellar-registry.wasm  ## Start the local network (kept between runs) and deploy this branch's contracts on it
 	stellar contract build --optimize --package tansu
 	stellar contract build --optimize --package tansu-executor
-	-$(e2e_engine) run --detach --name tansu-e2e $(build_flags) -p $(e2e_port):8000 \
-	-e NETWORK_PASSPHRASE="Test SDF Network ; September 2015" \
+	$(e2e_engine) start tansu-e2e || $(e2e_engine) run --detach --name tansu-e2e \
+	$(build_flags) -p $(e2e_port):8000 -e NETWORK_PASSPHRASE="Test SDF Network ; September 2015" \
 	docker.io/stellar/quickstart:latest --local --limits testnet
 	dapp/tests/deploy.sh $(e2e_port)
 
