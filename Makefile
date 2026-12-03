@@ -1,5 +1,5 @@
 .PHONY: help install prepare rust-lint clean testnet_reset contract_build contract_test contract_deploy contract_help pre_push_hook
-.PHONY: radicle_ci radicle_release_candidate radicle_release radicle_register
+.PHONY: radicle_ci radicle_lint radicle_release_candidate radicle_release radicle_register
 .DEFAULT_GOAL := help
 SHELL:=/bin/bash
 
@@ -286,6 +286,11 @@ ci_checks = cargo test && cargo clippy --all-targets --all-features -- -Dwarning
 # to the rad-ci branch. It runs in the working tree: commit first.
 radicle_ci:  ## Build, test, lint and scan HEAD as a Radicle job
 	RADICLE_CI_CMD="make contract_build && $(ci_checks)" .radicle/ci.sh
+
+# Everything else, as a Radicle job of HEAD: the dApp, the website, the worker and the hooks
+# (tools/lint.sh). It runs in the working tree: commit first.
+radicle_lint:  ## Lint and check the contracts, dApp, website and worker, as a Radicle job of HEAD
+	RADICLE_CI_CMD=tools/lint.sh .radicle/ci.sh
 
 # The candidate of a release, before any tag exists. main goes to Radicle, then one Radicle
 # job of HEAD builds both contracts in the pinned image into release/<tag>/ and checks that
