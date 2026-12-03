@@ -41,7 +41,6 @@ to the extra `stellar contract invoke` arguments, e.g. `--sign-with-lab`.
 Use `--dry-run` to upload but print the `set_evidence` command instead of running
 it. Requires `bash`, `curl`, `jq`, `sha256sum`, and the `stellar` CLI on `PATH`.
 
-See `website/docs/developers/evidence.mdx` for the full feature documentation. In
-CI, the `record-evidence` job in `.github/workflows/sbom.yml` records the SBOM CID
-(already pinned to IPFS by the SBOM job) on-chain; use this script to publish other
-kinds (`cve`, `attestation`) or any artifact manually.
+See `website/docs/developers/evidence.mdx` for the full feature documentation. A
+release records its provenance and SBOM with this script (`make contract_declare_release`);
+use it to publish other kinds (`cve`) or any artifact manually.

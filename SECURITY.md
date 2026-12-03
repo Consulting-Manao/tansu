@@ -24,7 +24,6 @@ it.
 - The dApp: [app.tansu.dev](https://app.tansu.dev) and
   [testnet.tansu.dev](https://testnet.tansu.dev)
 - The IPFS upload worker (`dapp/workers/ipfs-delegation`)
-- The events service (`tansu/`)
 - The website: [tansu.dev](https://tansu.dev)
 
 Wallets, Stellar itself, IPFS gateways and the git hosts the dApp reads from

@@ -13,7 +13,7 @@
 #     the final argument and the CID must be the last token printed on stdout
 #     (e.g. "ipfs add --cid-version=1 --quieter").
 #   * FILEBASE_TOKEN - fallback that uploads to Filebase's IPFS pinning RPC (the
-#     same provider the dApp and SBOM workflow already use).
+#     same provider the dApp's IPFS upload uses).
 #
 # Signing of the set_evidence transaction is delegated to the `stellar` CLI, so
 # the calling environment is expected to have a configured source account.

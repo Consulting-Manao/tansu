@@ -120,9 +120,9 @@ Tags and releases are immutable. The WASM carries SEP-58 build and source metada
 The checks are the tests, clippy, the format and Trivy (critical and high, the tree and
 the SBOM of the bundle). The upgrade test installs the release WASM and the registry
 manager's tests run it; the other tests run the same commit natively. What only a
-deployed contract shows, the dApp journeys, `make e2e` checks on GitHub (`e2e.yml`)
-for each push touching the contracts or the dApp: it builds them natively and deploys
-them on a local network. It is not part of `make radicle_ci`.
+deployed contract shows, the dApp journeys, `make e2e` checks: it builds them natively
+and deploys them on a local network. `make radicle_e2e` runs it as a Radicle job; it is
+not part of `make radicle_ci`.
 
 ### Release run sheet
 
@@ -150,8 +150,7 @@ tag=v4.0.0 wasm=release/v4.0.0/tansu_v4.0.0.wasm network=mainnet
    tag, pushes the tag to Radicle and publishes the bundle, which must be the build of the
    tagged commit. The Radicle release records the tag and is titled by it. The
    seeder runs (`rad-artifact node status`, else `rad-artifact node start`), and one
-   `rad-artifact` is on the `PATH` (`which -a rad-artifact`). The tag does not go to
-   GitHub: a `v*` tag there starts `sbom.yml`, which records evidence on-chain. If the
+   `rad-artifact` is on the `PATH` (`which -a rad-artifact`). If the
    publication stops midway, `.radicle/release.sh publish $tag` takes it up again.
 
    ```bash
@@ -180,8 +179,8 @@ tag=v4.0.0 wasm=release/v4.0.0/tansu_v4.0.0.wasm network=mainnet
 5. **Open.** When the release changes what the dApp or the upload worker call, they are
    deployed before the contract is used again: pause before finalizing, check
    `https://ipfs.tansu.dev/health` and the dApp, then `make contract_unpause network=$network`.
-6. **Declare.** The maintainer of the Tansu project records the commit and the provenance
-   as evidence (`FILEBASE_TOKEN` in the environment; `sign=--sign-with-lab` for a wallet),
+6. **Declare.** The maintainer of the Tansu project records the commit, and the provenance
+   and the SBOM as evidence (`FILEBASE_TOKEN` in the environment; `sign=--sign-with-lab` for a wallet),
    and the author of the name publishes the hash of the WASM on the Stellar Registry
    (`dry=--dry-run` first: it prints the fee, which is high when the registry's own
    entries are archived and the call restores them; the Stellar CLI signs, since the
@@ -498,8 +497,8 @@ Limits and delays are constants in `contracts/tansu/src/types.rs`,
 ## Monitoring
 
 The events emitted by the contract are defined in `contracts/tansu/src/events.rs`.
-The events service in `tansu/src/tansu/events/` stores them in Postgres. It reads them
-with the RPC `getEvents` method, filtered on the contract id.
+Read them with the RPC `getEvents` method, filtered on the contract id, for example
+`stellar events --network mainnet --id <tansu contract id> --start-ledger <ledger>`.
 
 The following events raise an alert:
 

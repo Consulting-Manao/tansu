@@ -1,5 +1,5 @@
 .PHONY: help install prepare rust-lint clean testnet_reset contract_build contract_test e2e e2e_network contract_deploy contract_help pre_push_hook
-.PHONY: radicle_ci radicle_release_candidate radicle_release radicle_register
+.PHONY: radicle_ci radicle_e2e radicle_release_candidate radicle_release radicle_register
 .DEFAULT_GOAL := help
 SHELL:=/bin/bash
 
@@ -120,16 +120,6 @@ clean:
 	rm target/wasm32v1-none/release/*.wasm
 	rm target/wasm32v1-none/release/*.d
 	cargo clean
-
-# --------- Events --------- #
-
-events_test:
-	echo 0
-
-# --------- Fullstack --------- #
-
-local-stack:  ## local stack
-	docker compose up
 
 # --------- CONTRACT BUILD/TEST/DEPLOY --------- #
 
@@ -292,9 +282,18 @@ contract_get_upgrade_proposal:  ## Get the current upgrade proposal
 
 # --------- dApp --------- #
 
+# The production build, uploaded to IPFS through Filebase (FILEBASE_TOKEN) as one directory,
+# whose CID it prints. Run it in the app_prod checkout: the build reads dapp/.env, which holds
+# production's settings there.
+dapp_ipfs_upload:  ## Build the dApp and upload it to IPFS through Filebase (FILEBASE_TOKEN); prints the CID
+	cd dapp && bun install --frozen-lockfile && bun run build
+	set -o pipefail; cd dapp/dist && files=() && while IFS= read -r -d '' f; do files+=(-F "file=@$${f#./};filename=$${f#./}"); done < <(find . -type f -print0) && \
+		curl --silent --show-error --fail -X POST -H "Authorization: Bearer $$FILEBASE_TOKEN" \
+		"https://rpc.filebase.io/api/v0/add?wrap-with-directory=true" "$${files[@]}" | jq -r '.Hash' | tail -n 1
+
 # xlm.sh serves the dApp from the IPFS CID stored in a data entry of the account
-# owning the Soroban Domain. The CID of a build is in the summary of the dApp
-# IPFS workflow. The CLI takes the value in hexadecimal.
+# owning the Soroban Domain; dapp_ipfs_upload prints the CID of a build. The CLI takes
+# the value in hexadecimal.
 dapp_ipfs:  ## Point the dApp on xlm.sh at the IPFS CID given as cid=<cid>, signed by owner=<identity of the domain's account>
 	stellar tx new manage-data \
 	--source-account $(owner) \
@@ -352,6 +351,11 @@ ci_checks = cargo test && cargo clippy --all-targets --all-features -- -Dwarning
 radicle_ci:  ## Build, test, lint and scan HEAD (contracts, dApp, website, worker) as a Radicle job
 	RADICLE_CI_CMD="make contract_build && $(ci_checks) && tools/lint.sh" .radicle/ci.sh
 
+# The dApp's journeys (make e2e), as a Radicle job of HEAD. Apart from radicle_ci: they need
+# a container engine for their local network, which the CI host's container does not have.
+radicle_e2e:  ## Run the dApp's e2e journeys on a local network, as a Radicle job of HEAD
+	RADICLE_CI_CMD="make e2e" .radicle/ci.sh
+
 # The candidate of a release, before any tag exists. main goes to Radicle, then one Radicle
 # job of HEAD builds both contracts in the pinned image into release/<tag>/ and checks that
 # build: its Tansu WASM replaces the local one for the tests, and Trivy also reads its SBOM.
@@ -365,8 +369,7 @@ radicle_release_candidate:  ## Build tag=<vX.Y.Z> from HEAD in the pinned image 
 		$(ci_checks) && \
 		trivy sbom --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH release/$(tag)/sbom.spdx.json" .radicle/ci.sh
 
-# Once the candidate's job has succeeded and its log has been read. The tag goes to Radicle
-# only: a v* tag pushed to GitHub starts sbom.yml, which records evidence on-chain. The
+# Once the candidate's job has succeeded and its log has been read. The
 # tag is an annotated one, so the Radicle release records it and is titled by it. The
 # publication refuses a bundle that is not the build of the tagged commit, registers and
 # seeds every file of it, and needs `rad-artifact node start` running. If it stops midway,
@@ -523,10 +526,10 @@ contract_get_evidence:  ## Read the stored evidence history for a commit and kin
 override tansu_key = 37ae83c06fde1043724743335ac2f3919307892ee6307cce8c0c63eaa549e156
 
 # The commit of tag=<vX.Y.Z> becomes the latest commit of the project, and the
-# provenance in release/<tag>/ becomes evidence of it. The maintainer of the project
+# provenance and the SBOM in release/<tag>/ become evidence of it. The maintainer of the project
 # signs, as admin=<identity or address>; one without a local key adds
 # sign=--sign-with-lab. Needs an unpaused contract.
-contract_declare_release:  ## Declare release tag=<vX.Y.Z> on the Tansu project: its commit, and its provenance as evidence
+contract_declare_release:  ## Declare release tag=<vX.Y.Z> on the Tansu project: its commit, and its provenance and SBOM as evidence
 	.radicle/release.sh verify "$(tag)"
 	stellar contract invoke \
 	--source-account $(admin) \
@@ -543,6 +546,15 @@ contract_declare_release:  ## Declare release tag=<vX.Y.Z> on the Tansu project:
 		--commit-hash $$(git rev-parse '$(tag)^{commit}') \
 		--kind attestation \
 		--file "release/$(tag)/provenance.json" \
+		--network $(network) \
+		--contract-id $(tansu_id) \
+		--source-account $(admin) \
+		--maintainer $(admin)
+	TANSU_SIGN_ARGS='$(sign)' tools/evidence/publish.sh \
+		--project-key $(tansu_key) \
+		--commit-hash $$(git rev-parse '$(tag)^{commit}') \
+		--kind sbom \
+		--file "release/$(tag)/sbom.spdx.json" \
 		--network $(network) \
 		--contract-id $(tansu_id) \
 		--source-account $(admin) \

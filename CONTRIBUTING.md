@@ -41,14 +41,17 @@ You only need to configure this if you're working on the IPFS delegation worker 
 Testing your code is paramount. Without continuous integration, we **cannot**
 guaranty the quality of the code. Some minor modification on a function can
 have unexpected implications. With a single commit, everything can go south!
-The `main` branch is always on a passing state: CI is green, working code,
-and an installable Python package.
+The `main` branch is always on a passing state: CI is green and the code works.
 
 Radicle is the CI. One Radicle job checks your last commit, `make radicle_ci`: it
 builds and tests the contracts, lints them and scans the dependencies, then runs
 `tools/lint.sh` for the rest. It runs in your working tree, so commit first.
 `rad-job show "$(git rev-parse HEAD)"` lists the runs, and their logs are on the
 `rad-ci` branch. A CI host runs the same job on every push.
+
+The dApp's journeys (`make e2e`) need a container engine for their local network, which
+the CI host's container does not have: `make radicle_e2e` runs them as a Radicle job of
+your last commit.
 
 ### Linter
 
@@ -130,14 +133,6 @@ important to check the message on the squash commit.
 This section is the canonical reference for deployments. Keep deployment steps
 up to date here first.
 
-### Python release
-
-1. Update the version in the main `pyproject.toml`.
-2. Build locally using `hatch build`, and verify the content of the artifacts.
-3. Submit a PR, wait for tests to pass, and merge into `main`.
-4. Trigger the release workflow manually.
-5. Check that the release has been deployed to PyPI.
-
 ### dApp (`dapp/`) deployment via Netlify
 
 The dApp can be deployed to two Netlify projects:
@@ -176,8 +171,11 @@ consistent version. Two settings keep that working:
 
 Once on Netlify on production, the dApp can be deployed on IPFS:
 
-1. Trigger the dApp IPFS deployment workflow.
-2. Update the CID on the Tansu linked address. See https://xlm.sh/
+1. `make dapp_ipfs_upload` in the `app_prod` checkout, whose `dapp/.env` holds production's
+   settings, with `FILEBASE_TOKEN` set: it builds the dApp, uploads it to Filebase and prints
+   the CID.
+2. `make dapp_ipfs cid=<cid> owner=<identity of the domain's account> network=mainnet`
+   points the dApp on [xlm.sh](https://xlm.sh/) at it.
 
 ### Smart contract release and upgrade
 
@@ -198,8 +196,7 @@ The commands to copy are the
 2. `make radicle_release tag=v3.0.1`, once the candidate has succeeded and you are happy
    with it, and with the local seeder running (`rad-artifact node start`). It tags the
    commit with an annotated tag, which names the Radicle release, pushes the tag to
-   Radicle only (a `v*` tag pushed to GitHub starts the SBOM
-   workflow, which records evidence), and publishes the bundle, which must be the build
+   Radicle, and publishes the bundle, which must be the build
    of the tagged commit: the WASMs, the SBOM and the provenance, which lists them with
    their SHA-256, are registered as Radicle artifacts (the source is the commit itself), which is your attestation of them, seeded from your node, and a
    publication job is recorded. Anyone can rebuild the tagged commit, compare the hashes
@@ -213,7 +210,7 @@ The commands to copy are the
    and, after the timelock, `make contract_finalize_upgrade network=<network>`, which
    prints the hash of the code on-chain.
 4. `make contract_declare_release tag=v3.0.1 network=<network>` declares the release on Tansu
-   (its commit, and its provenance as evidence), and each contract's release WASM goes on
+   (its commit, and its provenance and SBOM as evidence), and each contract's release WASM goes on
    the [Stellar Registry](https://stellar.rgstry.xyz), one Radicle job per contract:
    `make radicle_register wasm=<release WASM> tag=<vX.Y.Z> network=<network>`,
    signed by the author of the name. A version already published succeeds;

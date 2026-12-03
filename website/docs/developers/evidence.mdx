@@ -70,7 +70,7 @@ The upload step is configurable so no single pinning vendor is hardcoded:
   export TANSU_IPFS_UPLOAD_COMMAND="ipfs add --cid-version=1 --quieter"
   ```
 
-- Otherwise, if `FILEBASE_TOKEN` is set, the artifact is uploaded to Filebase's IPFS pinning RPC (the same provider used by the dApp and SBOM workflows).
+- Otherwise, if `FILEBASE_TOKEN` is set, the artifact is uploaded to Filebase's IPFS pinning RPC (the same provider the dApp's IPFS upload uses).
 
 Use `--dry-run` to upload and print the resulting `set_evidence` invocation without sending the transaction.
 
@@ -81,34 +81,19 @@ make contract_set_evidence kind=cve commit=<hash> file=artifacts/trivy-results.j
 make contract_get_evidence commit=<hash>
 ```
 
-## Release workflow
+## Releases
 
 ```mermaid
 flowchart LR
-  Tag["Release tag v*"] --> Trivy["Trivy: SPDX + CycloneDX"]
-  Trivy --> IPFS["Upload to IPFS"]
-  IPFS --> CID["Directory CID"]
-  CID --> Invoke["set_evidence kind=Sbom"]
+  Build["Release build"] --> Files["WASMs, SPDX SBOM, provenance"]
+  Files --> IPFS["Upload to IPFS"]
+  IPFS --> Invoke["set_evidence kind=Attestation and kind=Sbom"]
   Invoke --> Chain["Tansu contract"]
 ```
 
-On every version tag, CI generates SBOMs with Trivy, pins the bundle on IPFS (Filebase), and records the directory CID on-chain via `set_evidence`.
+Tansu's own release build (`make radicle_release_candidate`) writes the WASMs, an SPDX SBOM made with Trivy, and a provenance that lists them with their SHA-256. Once the release is tagged, `make contract_declare_release` records its commit on the project, then uploads the provenance and the SBOM through `tools/evidence/publish.sh` and records their CIDs as `Attestation` and `Sbom` evidence of that commit. The maintainer signs, with their own key; no secret sits in a CI.
 
-## CI workflow
-
-`.github/workflows/sbom.yml` already generates the SBOM and pins it to IPFS on version tags (`v*`) and on demand (`workflow_dispatch`). A small follow-up `record-evidence` job reuses that artifact's CID and records it on-chain with a single `set_evidence` call — it does not regenerate anything.
-
-Other evidence kinds (`Cve`, `Attestation`) are not produced in CI; publish them with `tools/evidence/publish.sh` whenever you have the artifact.
-
-The `record-evidence` job expects the following configuration in the `publish-evidence` environment:
-
-| Setting | Type | Purpose |
-| --- | --- | --- |
-| `TANSU_SECRET_KEY` | secret | Maintainer Stellar secret key (`S...`) used to sign |
-| `TANSU_CONTRACT_ID` | var | Deployed Tansu contract id (`C...`) |
-| `TANSU_PROJECT_KEY` | var | Project key (hex) |
-| `TANSU_MAINTAINER` | var | Maintainer address (`G...`) matching the secret key |
-| `TANSU_NETWORK` | var | Stellar network name (defaults to `testnet`) |
+Other evidence kinds (`Cve`) are not produced by the release; publish them with `tools/evidence/publish.sh` whenever you have the artifact.
 
 ## Verifying evidence
 

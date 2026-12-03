@@ -19,7 +19,6 @@ This file provides comprehensive guidance for AI assistants (Claude, Cursor, Vib
 - `dapp/` — Astro + React + TypeScript frontend, Bun as package manager, deployed on Netlify
 - `dapp/packages/tansu` — TypeScript contract bindings **generated** from the WASM (do not hand-edit; regenerate with `make contract_bindings`)
 - `dapp/workers/ipfs-delegation/` — Cloudflare worker for IPFS uploads via Filebase (has its own README)
-- `tansu/` — Python package (`pip install -e .`-style hatch project): chain-event ingestion into Postgres (SQLAlchemy + Alembic) plus a FastAPI backend
 - `website/` — Docusaurus documentation site
 - `pre-commit/` — custom pre-push hook that records the commit hash on-chain
 - `tools/evidence/` — publish SBOM/audit evidence artifacts to IPFS and record CIDs on-chain
@@ -67,13 +66,6 @@ bun run art                # regenerate the hero and band art (scripts/history-a
 
 Vitest resolves path aliases `@service`, `types`, `utils`, `contracts`, `schemas`, `components` to `src/*`, and reads `.env.example` rather than your local `.env`. TypeScript stays on 6.0 (typescript-eslint and `astro check` do not support newer versions yet). `bun scripts/validate-contract-errors.js` keeps the dApp's contract-error mapping in sync with the Rust contract errors — run it (it's part of `lint`) after touching `contracts/tansu/src/errors.rs`.
 
-### Python events service (`tansu/`)
-
-```bash
-docker compose up          # postgres + stellar/quickstart local network (repo root)
-pytest                     # from tansu/; asyncio_mode=auto
-```
-
 ### Linting / pre-commit
 
 ```bash
@@ -81,7 +73,7 @@ pre-commit install
 pre-commit run --all-files
 ```
 
-Radicle is the CI. `make radicle_ci` is the one job, of `HEAD` (commit first), and a CI host runs it on every push: it builds and tests the contracts, runs clippy, the format and Trivy, then `tools/lint.sh`: every hook on all files, the dApp's unit tests and build, the website's build, the worker's types and tests, and the website's copy of `legal/`. The dApp's journeys (`e2e.yml`) still run on GitHub.
+Radicle is the CI. `make radicle_ci` is the one job, of `HEAD` (commit first), and a CI host runs it on every push: it builds and tests the contracts, runs clippy, the format and Trivy, then `tools/lint.sh`: every hook on all files, the dApp's unit tests and build, the website's build, the worker's types and tests, and the website's copy of `legal/`. `make radicle_e2e` runs the dApp's journeys (`make e2e`) as a Radicle job; they need a container engine, which the CI host's container does not have, so it does not run them. The only GitHub workflow left is `sbom-pg-atlas.yml`: PG Atlas knows the repository by GitHub's OIDC token.
 
 Hooks: zizmor (GitHub Actions), ruff + ruff-format (Python), clippy `-Dwarnings` + rustfmt (Rust), prettier + eslint + astro check (dApp), website format/lint. A pre-push stage hook records the commit hash on-chain.
 
@@ -173,17 +165,13 @@ When you touch the dApp:
 | donate | `donate` | `components/page/project/DonateModal.tsx`, `components/utils/WalletFundingModal.tsx` |
 | pwa · update | `pwa-update` | `components/layout/UpdatePrompt.astro`, `utils/serviceWorker.ts` |
 
-### Events pipeline (`tansu/`)
-
-`src/tansu/events/` ingests Soroban contract events into Postgres (`ingest.py`, `consume.py`, SQLAlchemy models in `database/`, Alembic migrations in `alembic/`) and serves them through a FastAPI app (`app.py`, `routers/`).
-
 ## Workflow and Conventions
 
 - **Trunk-based development**: every change goes through a branch + review; squash-merge keeps history linear. `main` must stay green.
 - **All code changes need tests and documentation**; human review is mandatory (see CONTRIBUTING.md for the AI tool-use policy). A dApp UI change also updates its design canvas (see "Design document (dApp)").
 - **Audits** live in `Audits/`. `Audits/README.md` is the current state: what was assessed at which commit, every open item with its status (open, fixed in a commit, accepted), and the index of the rounds. Each round is one dated report in the same folder, `YYYY-MM-DD-pre-audit.md`. Commit the reports only: tests, logs, run data and evidence stay out of the repository. A report stands alone: it cites source lines, not earlier audits. Change `Audits/README.md` in the same piece of work that fixes or accepts an item or adds a round.
 - **Security contact**: `SECURITY.md` is the policy. The dApp (`astro.config.mjs`, the build hook) and the website (`docusaurus.config.ts`, a `postBuild` plugin) each write `/.well-known/security.txt` (RFC 9116) with `Expires` 360 days after the build, so every deploy renews it; a change to the contact goes in all three. `pwa.spec.ts` checks the dApp's.
-- **CONTRIBUTING.md** is the canonical reference for deployment/release procedures (Python release via hatch + tag-triggered workflow, dApp via Netlify — staging `testnet.tansu.dev` tracks `main`, production `app.tansu.dev` tracks `app_prod` — contract releases built in a pinned container, checked as a Radicle job, then tagged `v*` and published on Radicle, followed by the on-chain propose/approve/finalize upgrade flow; the commands are the release run sheet of `docs/operations.md`). `.radicle` is the `radicle-ci-cd` submodule that holds the CI and release scripts.
+- **CONTRIBUTING.md** is the canonical reference for deployment/release procedures (dApp via Netlify and on IPFS — staging `testnet.tansu.dev` tracks `main`, production `app.tansu.dev` tracks `app_prod` — contract releases built in a pinned container, checked as a Radicle job, then tagged `v*` and published on Radicle, followed by the on-chain propose/approve/finalize upgrade flow; the commands are the release run sheet of `docs/operations.md`). `.radicle` is the `radicle-ci-cd` submodule that holds the CI and release scripts.
 
 ## Stack notes
 
@@ -194,7 +182,7 @@ Only what is particular to this repository; the tools' own docs cover the rest.
 - **Tailwind v4** through `@tailwindcss/postcss`; the theme lives in `src/styles/global.css` (see "Tokens and type"). Variant classes are written out in full: Tailwind only reads whole literals.
 - **Bun** runs scripts, installs (text `bun.lock`, which Trivy reads) and runs `bunx` tools; prefer it in new scripts and docs.
 - **Playwright journeys** (`dapp/tests/*.spec.ts`, `dapp/playwright.config.ts`, run with `make e2e` from the root):
-  - They run the production build (`bun run build`, served from `dist/` on port 4321) against a **local network**: `make e2e_network` builds this branch's `tansu` and `tansu-executor`, starts `stellar/quickstart` in local mode (container `tansu-e2e`, kept between runs; `e2e_engine=docker` or `container` for Apple's, `e2e_port=8000`) with the Testnet passphrase, the only test network the GHOSTSIG wallet knows, and `dapp/tests/deploy.sh` deploys them for a fresh admin with the Stellar Registry (its testnet WASM, fetched once by hash into `target/`), then writes `dapp/tests/.env.e2e` over `.env.example`. Soroban RPC, Horizon and friendbot are the network's own; plain HTTP to a localhost RPC is allowed in a production build (`allowHttp` in `contracts/soroban_tansu.ts`). The upload worker and the IPFS gateway are a stub, `tests/helpers/ipfs.ts` (port 8787, a second Playwright web server): it checks a CAR with the worker's own `car.ts` and serves its files, and `routeIpfs` (`app.ts`, every context) sends the app's Filebase gateway requests there. Not covered locally: the worker's landed-transaction proof, quotas and rate limits (its Vitest tests), Filebase and its gateway's delay and `429`. Git hosts stay real. Only the wallet UI is faked: `tests/helpers/wallet.ts` answers the GHOSTSIG popup protocol and signs with a friendbot-funded account (the `wallet` fixture in `app.ts`, funded only for a test that asks for it). CI (`.github/workflows/e2e.yml`) runs `make e2e`. Apple's `container` engine has stopped stellar-core (`SIGSEGV`) after about 13 minutes on this image, then hung: Docker is the default.
+  - They run the production build (`bun run build`, served from `dist/` on port 4321) against a **local network**: `make e2e_network` builds this branch's `tansu` and `tansu-executor`, starts `stellar/quickstart` in local mode (container `tansu-e2e`, kept between runs; `e2e_engine=docker` or `container` for Apple's, `e2e_port=8000`) with the Testnet passphrase, the only test network the GHOSTSIG wallet knows, and `dapp/tests/deploy.sh` deploys them for a fresh admin with the Stellar Registry (its testnet WASM, fetched once by hash into `target/`), then writes `dapp/tests/.env.e2e` over `.env.example`. Soroban RPC, Horizon and friendbot are the network's own; plain HTTP to a localhost RPC is allowed in a production build (`allowHttp` in `contracts/soroban_tansu.ts`). The upload worker and the IPFS gateway are a stub, `tests/helpers/ipfs.ts` (port 8787, a second Playwright web server): it checks a CAR with the worker's own `car.ts` and serves its files, and `routeIpfs` (`app.ts`, every context) sends the app's Filebase gateway requests there. Not covered locally: the worker's landed-transaction proof, quotas and rate limits (its Vitest tests), Filebase and its gateway's delay and `429`. Git hosts stay real. Only the wallet UI is faked: `tests/helpers/wallet.ts` answers the GHOSTSIG popup protocol and signs with a friendbot-funded account (the `wallet` fixture in `app.ts`, funded only for a test that asks for it). `make radicle_e2e` runs them as a Radicle job. Apple's `container` engine has stopped stellar-core (`SIGSEGV`) after about 13 minutes on this image, then hung: Docker is the default.
   - Set up what a journey starts from through the bindings in `tests/helpers/network.ts` (`registerProject`, `updateConfig`, `join`, `setBadges`, `setSubProjects`, `createProposal`, `castVote`), drive the journey itself through the UI, and assert on-chain state with `read.*` (IPFS files through `read.ipfs`, payments through `read.lastPayment`). Register projects with short governance periods (`minVotingPeriod`, `executeDelay`) to vote on and execute a proposal within one test; execute through the maintainer quorum (the sole maintainer's ballot opens execution at once) rather than waiting out a vote: only `governance` executes at the deadline. A ballot a journey needs but does not test goes through `castVote`. Name everything with `uniqueName()`: the journeys of a run, side by side, share its contract.
   - `land()` sends the transaction, waits for it, and uploads its files to the stub with the landed hash; `read.ipfs` waits for a file the app uploads.
   - Use the Tansu Radicle repository (`RADICLE_REPO`) for set-up projects: GitHub allows 60 unauthenticated calls an hour. Their `tansu.toml` names the repository's own seed (`radicle.consulting-manao.com`), as the Tansu project's does.
