@@ -10,7 +10,7 @@ import {
   registerProject,
   setBadges,
   uniqueName,
-} from "./helpers/testnet";
+} from "./helpers/network";
 import { connectWallet } from "./helpers/wallet";
 
 /** A project `maintainer` keeps, with a member who proposes. */

@@ -41,3 +41,6 @@ test-results/
 dapp/workers/**/.wrangler
 dapp/workers/**/dist
 dapp/workers/**/node_modules
+
+# The e2e configuration make e2e writes for the local network
+tests/.env.e2e

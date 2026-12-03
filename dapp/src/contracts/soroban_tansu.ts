@@ -5,11 +5,20 @@ import { assertEnv } from "../utils/envAssert";
 
 assertEnv();
 
+/**
+ * Plain HTTP only in development or to a node on this machine (the local
+ * network of the e2e journeys): elsewhere it opens the RPC to tampering.
+ */
+export const allowHttp =
+  import.meta.env.DEV ||
+  /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(
+    import.meta.env.PUBLIC_SOROBAN_RPC_URL,
+  );
+
 /** The Soroban RPC every read, simulation and send goes through. */
 export const rpcServer = new rpc.Server(
   import.meta.env.PUBLIC_SOROBAN_RPC_URL,
-  // Allow insecure HTTP connections only in development to prevent MITM attacks in production
-  { allowHttp: import.meta.env.DEV },
+  { allowHttp },
 );
 rpcServer.httpClient.defaults.timeout = DEADLINE_MS;
 
@@ -20,7 +29,7 @@ const options: contract.ClientOptions &
   contractId: import.meta.env.PUBLIC_TANSU_CONTRACT_ID,
   rpcUrl: import.meta.env.PUBLIC_SOROBAN_RPC_URL,
   fee: import.meta.env.PUBLIC_DEFAULT_FEE,
-  allowHttp: import.meta.env.DEV,
+  allowHttp,
   server: rpcServer,
   // Legacy address credentials: wallets on an older stellar-base, like Nido's
   // sign page, cannot parse the v2 ones (CAP-71) the SDK records by default.

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BrowserContext, Page } from "@playwright/test";
-import { acceptTermsIn, expect, test } from "./helpers/app";
+import { acceptTermsIn, expect, routeIpfs, test } from "./helpers/app";
 import { E2E_ENV } from "./helpers/env";
 
 // Its own copy of the build, on its own port: the deploy below replaces that
@@ -101,6 +101,7 @@ test("a new deploy is offered, and taken on Reload in every tab and on every pag
     serviceWorkers: "block",
   });
   await acceptTermsIn(plain);
+  await routeIpfs(plain);
   await acceptTermsIn(page.context());
   const errors: string[] = [];
   const tabs = [page, await page.context().newPage(), await plain.newPage()];

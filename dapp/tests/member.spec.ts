@@ -2,8 +2,8 @@ import { execFileSync, execSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { acceptTermsIn, expect, test } from "./helpers/app";
-import { read } from "./helpers/testnet";
+import { acceptTermsIn, expect, routeIpfs, test } from "./helpers/app";
+import { read } from "./helpers/network";
 import { connectWallet, mockWallet } from "./helpers/wallet";
 
 /** A 1×1 PNG. */
@@ -114,6 +114,7 @@ test("join with a picture and a git identity, then edit the profile", async ({
   // Another device reads the profile from IPFS: meanwhile the page shows
   // what the chain says, and Edit waits.
   const device = await browser.newContext();
+  await routeIpfs(device);
   await mockWallet(device, wallet);
   await acceptTermsIn(device);
   let release = () => {};

@@ -16,6 +16,12 @@ vi.mock("@stellar/stellar-sdk", () => ({
   },
 }));
 
+const { rpcServer } = vi.hoisted(() => ({ rpcServer: { shared: true } }));
+vi.mock("../../../src/contracts/soroban_tansu", () => ({
+  allowHttp: false,
+  rpcServer,
+}));
+
 import { getContractByName } from "../../../src/service/StellarRegistryService";
 
 const TANSU_ADDRESS =
@@ -89,6 +95,7 @@ describe("StellarRegistryService (on-chain exact match)", () => {
         contractId: TESTNET_REGISTRY_ID,
         rpcUrl: TESTNET_RPC_URL,
         networkPassphrase: TESTNET_PASSPHRASE,
+        server: rpcServer,
       }),
     );
   });

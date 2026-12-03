@@ -14,6 +14,7 @@
  */
 
 import * as StellarSdk from "@stellar/stellar-sdk";
+import { allowHttp, rpcServer } from "../contracts/soroban_tansu";
 import { retryAsync } from "utils/retry";
 
 /** Registry website (shown in the UI as a link next to the not-found state). */
@@ -59,6 +60,8 @@ async function fetchContractId(
     contractId: import.meta.env.PUBLIC_STELLAR_REGISTRY_CONTRACT_ID,
     rpcUrl: import.meta.env.PUBLIC_SOROBAN_RPC_URL,
     networkPassphrase: import.meta.env.PUBLIC_SOROBAN_NETWORK_PASSPHRASE,
+    allowHttp,
+    server: rpcServer,
   })) as unknown as {
     fetch_contract_id(args: { contract_name: string }): Promise<unknown>;
   };

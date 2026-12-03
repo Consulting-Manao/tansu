@@ -12,7 +12,13 @@
         // design system is built from it.
         "src/components/ui/index.ts",
         "scripts/*.{js,ts}",
+        // The journeys and the IPFS stub they start: knip does not load
+        // playwright.config.ts, which needs a deployed local network.
+        "playwright.config.ts",
+        "tests/*.spec.ts",
+        "tests/helpers/ipfs.ts",
       ],
+      "playwright": false,
       "project": [
         "src/**/*.{astro,js,jsx,ts,tsx}",
         "tests/**/*.ts",

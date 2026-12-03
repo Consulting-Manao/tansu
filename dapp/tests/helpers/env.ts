@@ -12,13 +12,21 @@ type Env = Record<
   string
 >;
 
-/**
- * What the app is built with for e2e: the documented testnet configuration,
- * so flows run against the real contract, RPC, Horizon and upload worker.
- */
-export const E2E_ENV = parseEnv(
-  readFileSync(new URL("../../.env.example", import.meta.url), "utf8"),
-) as Env;
+const read = (file: URL) => parseEnv(readFileSync(file, "utf8"));
 
-// The dev server port: the upload worker only answers these origins.
+/**
+ * What the app is built with for e2e: the documented configuration, with the
+ * local network that `make e2e` started and deployed this branch's contracts
+ * on (`tests/.env.e2e`, written by `tests/deploy.sh`).
+ */
+export const E2E_ENV = {
+  ...read(new URL("../../.env.example", import.meta.url)),
+  ...read(new URL("../.env.e2e", import.meta.url)),
+} as Env;
+
+// The port the production build is served on.
 export const E2E_PORT = 4321;
+
+// The local upload worker and IPFS gateway (helpers/ipfs.ts).
+export const E2E_IPFS_PORT = 8787;
+export const E2E_IPFS_URL = `http://localhost:${E2E_IPFS_PORT}`;

@@ -11,7 +11,7 @@ import {
   registerProject,
   setBadges,
   uniqueName,
-} from "./helpers/testnet";
+} from "./helpers/network";
 import { connectWallet } from "./helpers/wallet";
 
 test("anonymous voting: the key file is saved, ballots are checked, an invalid one is removed", async ({

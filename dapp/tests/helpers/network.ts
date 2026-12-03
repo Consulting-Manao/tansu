@@ -1,8 +1,9 @@
 /**
- * Testnet, as the e2e flows use it: accounts funded by friendbot, and the
- * Tansu contract driven straight through its bindings to set up what a flow
- * starts from and to check what the flow left on-chain. Uploads go through
- * the real IPFS worker, with the signed envelope as proof, as the dapp does.
+ * The local network, as the e2e flows use it: accounts funded by its
+ * friendbot, and this branch's Tansu contract driven straight through its
+ * bindings to set up what a flow starts from and to check what the flow left
+ * on-chain. Uploads go to the local IPFS stub (helpers/ipfs.ts) with the
+ * landed hash, as the dapp sends them.
  */
 import {
   Keypair,
@@ -17,11 +18,11 @@ import {
   type OutcomeContract,
   type Vote,
 } from "../../packages/tansu/src/index.ts";
-import { getIpfsUrl, packFilesToCar } from "../../src/utils/ipfsFunctions.ts";
+import { packFilesToCar } from "../../src/utils/ipfsFunctions.ts";
 import { deriveProjectKey } from "../../src/utils/projectKey.ts";
 import { writeTansuToml } from "../../src/utils/tansuToml.ts";
 import { ProjectType } from "../../src/types/projectConfig.ts";
-import { E2E_ENV } from "./env";
+import { E2E_ENV, E2E_IPFS_URL } from "./env";
 
 const {
   PUBLIC_SOROBAN_RPC_URL: rpcUrl,
@@ -62,13 +63,13 @@ async function withRetries<T>(
   }
 }
 
-/** A new account holding friendbot's 10 000 XLM; friendbot has bad moments. */
+/** A new account holding friendbot's 10 000 XLM; friendbot has busy moments. */
 export async function fundedKeypair(): Promise<Keypair> {
   const keypair = Keypair.random();
   await withRetries(
     async () => {
       const response = await fetch(
-        `https://friendbot.stellar.org?addr=${keypair.publicKey()}`,
+        `${horizonUrl}/friendbot?addr=${keypair.publicKey()}`,
         { signal: AbortSignal.timeout(30_000) },
       );
       if (!response.ok) {
@@ -99,6 +100,7 @@ function tansu(keypair?: Keypair): Client {
     contractId,
     rpcUrl,
     networkPassphrase,
+    allowHttp: true,
     ...(keypair && {
       publicKey: keypair.publicKey(),
       ...contract.basicNodeSigner(keypair, networkPassphrase),
@@ -108,22 +110,13 @@ function tansu(keypair?: Keypair): Client {
 
 const projectKey = deriveProjectKey;
 
-/** Files packed for a call, and their names. */
-type Pack = { cid: string; carBlob: Blob; names: string[] };
-
-async function packFiles(files: File[]): Promise<Pack> {
-  return {
-    ...(await packFilesToCar(files)),
-    names: files.map((f) => f.name),
-  };
-}
+/** Files packed for a call. */
+type Pack = Awaited<ReturnType<typeof packFilesToCar>>;
 
 /**
  * Sign `tx`, send it and wait for it to land, then upload the packed files
  * with the landed hash as proof; like the dapp's TxService, without a wallet.
  * Results are read back from the contract, not parsed from the transaction.
- * The files are served before it returns: a gateway takes a while with new
- * ones, and the pages under test read them there.
  */
 async function land<T>(
   tx: contract.AssembledTransaction<T>,
@@ -140,28 +133,18 @@ async function land<T>(
     );
   }
   if (pack) {
-    // The dapp tries five times; a slow RPC behind the worker is the usual miss.
-    const body = JSON.stringify({
-      cid: pack.cid,
-      car: Buffer.from(await pack.carBlob.arrayBuffer()).toString("base64"),
-      txHash: sent.sendTransactionResponse!.hash,
+    const upload = await fetch(uploadUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        cid: pack.cid,
+        car: Buffer.from(await pack.carBlob.arrayBuffer()).toString("base64"),
+        txHash: sent.sendTransactionResponse!.hash,
+      }),
     });
-    for (let attempt = 1; ; attempt += 1) {
-      const upload = await fetch(uploadUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-        signal: AbortSignal.timeout(120_000),
-      });
-      if (upload.ok) break;
-      if (attempt === 4) {
-        throw new Error(`upload ${upload.status}: ${await upload.text()}`);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 2_000 * attempt));
+    if (!upload.ok) {
+      throw new Error(`upload ${upload.status}: ${await upload.text()}`);
     }
-    await Promise.all(
-      pack.names.map((name) => read.ipfs(pack.cid, `/${name}`)),
-    );
   }
 }
 
@@ -207,7 +190,7 @@ export async function registerProject(
   toml: Record<string, unknown> = {},
 ): Promise<void> {
   const [first] = maintainers;
-  const pack = await packFiles(projectFiles(name, maintainers, { toml }));
+  const pack = await packFilesToCar(projectFiles(name, maintainers, { toml }));
   await withRetries(async () => {
     const tx = await tansu(first).register({
       maintainer: first!.publicKey(),
@@ -236,7 +219,7 @@ export async function updateConfig(
   maintainers: Keypair[],
   files: { toml?: Record<string, unknown>; fullName?: string } = {},
 ) {
-  const pack = await packFiles(projectFiles(name, maintainers, files));
+  const pack = await packFilesToCar(projectFiles(name, maintainers, files));
   const tx = await tansu(maintainer).update_config({
     maintainer: maintainer.publicKey(),
     key: projectKey(name),
@@ -266,7 +249,7 @@ export async function setSubProjects(
 
 /** Make `member` a member, with a profile.json. */
 export async function join(member: Keypair, profileName: string) {
-  const pack = await packFiles([
+  const pack = await packFilesToCar([
     new File(
       [JSON.stringify({ name: profileName, description: "", social: "" })],
       "profile.json",
@@ -314,7 +297,7 @@ export async function createProposal(
     publicVoting?: boolean;
   } = {},
 ): Promise<number> {
-  const pack = await packFiles([
+  const pack = await packFilesToCar([
     new File([`# ${title}\n\nSet up by the e2e flows.`], "proposal.md"),
     ...(outcomes
       ? [new File([JSON.stringify(outcomes)], "outcomes.json")]
@@ -372,28 +355,19 @@ export const read = {
       transaction: { memo?: string };
     };
   },
-  /**
-   * A file in an IPFS directory, once the gateway serves it: a new one takes
-   * a while, and the journeys side by side meet its rate limit (429).
-   */
+  /** A file in an IPFS directory, once the app uploaded it. */
   ipfs: async (cid: string, path: string): Promise<Response> => {
     for (let attempt = 1; ; attempt++) {
-      const response = await fetch(getIpfsUrl(cid, path), {
-        signal: AbortSignal.timeout(30_000),
-      }).catch((error: Error) => error);
-      if (response instanceof Response && response.ok) return response;
-      if (attempt === 12) {
-        throw new Error(
-          `${cid}${path}: ${response instanceof Response ? response.status : response.message}`,
-        );
-      }
-      await new Promise((resolve) => setTimeout(resolve, 5_000));
+      const response = await fetch(`${E2E_IPFS_URL}/ipfs/${cid}${path}`);
+      if (response.ok) return response;
+      if (attempt === 30) throw new Error(`${cid}${path}: ${response.status}`);
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
     }
   },
   project: async (name: string) =>
     (await tansu().get_project({ project_key: projectKey(name) })).result,
   minVotingPeriod: async (name: string) => {
-    const entry = await new rpc.Server(rpcUrl)
+    const entry = await new rpc.Server(rpcUrl, { allowHttp: true })
       .getContractData(
         contractId,
         xdr.ScVal.scvVec([

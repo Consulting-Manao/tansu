@@ -1,6 +1,6 @@
 import { expect, test } from "./helpers/app";
 
-// The kit page needs no wallet and no testnet.
+// The kit page needs no wallet and no network.
 test.beforeEach(async ({ page }) => {
   await page.goto("/kit/");
   await expect(

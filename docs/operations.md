@@ -120,8 +120,8 @@ Tags and releases are immutable. The WASM carries SEP-58 build and source metada
 The checks are the tests, clippy, the format and Trivy (critical and high, the tree and
 the SBOM of the bundle). The upgrade test installs the release WASM and the registry
 manager's tests run it; the other tests run the same commit natively. What only a
-deployed contract shows (the dApp journeys) is checked on testnet, whose builds differ
-from a release by their timelock.
+deployed contract shows, the dApp journeys, runs on the same commit too: `make e2e`
+builds the contracts natively and deploys them on a local network.
 
 ### Release run sheet
 

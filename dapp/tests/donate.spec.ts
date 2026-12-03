@@ -5,7 +5,7 @@ import {
   read,
   registerProject,
   uniqueName,
-} from "./helpers/testnet";
+} from "./helpers/network";
 import { connectWallet, mockWallet } from "./helpers/wallet";
 
 test("support a project: a donation to the maintainer picked, with a message that fits its memo", async ({

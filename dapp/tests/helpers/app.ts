@@ -6,13 +6,14 @@ import {
 } from "@playwright/test";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { readFileSync } from "node:fs";
-import { fundedKeypair } from "./testnet";
+import { E2E_IPFS_URL } from "./env";
+import { fundedKeypair } from "./network";
 import { mockWallet } from "./wallet";
 
 type Fixtures = {
   /** Start with the Terms of Service already accepted. */
   acceptTerms: boolean;
-  /** The account the GHOSTSIG wallet signs with, funded on testnet. */
+  /** The account the GHOSTSIG wallet signs with, funded by friendbot. */
   wallet: Keypair;
 };
 
@@ -33,12 +34,32 @@ export const acceptTermsIn = (target: Page | BrowserContext) =>
   );
 
 /**
- * Every test runs the production build against testnet and fails on any
+ * Pages of `context` read IPFS files from the local stub: the app asks the
+ * Filebase gateway, whose address it does not take from the env.
+ */
+export const routeIpfs = (context: BrowserContext) =>
+  context.route("https://ipfs.filebase.io/ipfs/**", async (route) =>
+    route.fulfill({
+      response: await route.fetch({
+        url: route
+          .request()
+          .url()
+          .replace("https://ipfs.filebase.io", E2E_IPFS_URL),
+      }),
+    }),
+  );
+
+/**
+ * Every test runs the production build against the local network and fails on any
  * uncaught page error. A test that asks for `wallet` gets a GHOSTSIG wallet
  * signing with a funded account; the others fund nothing.
  */
 export const test = base.extend<Fixtures>({
   acceptTerms: [true, { option: true }],
+  context: async ({ context }, use) => {
+    await routeIpfs(context);
+    await use(context);
+  },
   wallet: async ({ context }, use) => {
     const wallet = await fundedKeypair();
     await mockWallet(context, wallet);

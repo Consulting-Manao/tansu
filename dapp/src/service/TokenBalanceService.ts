@@ -1,5 +1,5 @@
 import * as StellarSdk from "@stellar/stellar-sdk";
-import { rpcServer } from "../contracts/soroban_tansu";
+import { allowHttp, rpcServer } from "../contracts/soroban_tansu";
 import { checkSimulationError, errorMessage } from "../utils/contractErrors";
 import { MAX_VOTE_WEIGHT_U32 } from "../utils/utils";
 
@@ -72,7 +72,7 @@ function getRpcClientOptions(
     contractId,
     rpcUrl: import.meta.env.PUBLIC_SOROBAN_RPC_URL,
     networkPassphrase: import.meta.env.PUBLIC_SOROBAN_NETWORK_PASSPHRASE,
-    allowHttp: import.meta.env.DEV,
+    allowHttp,
     server: rpcServer,
   };
 }

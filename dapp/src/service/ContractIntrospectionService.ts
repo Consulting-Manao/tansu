@@ -16,7 +16,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { queryOptions } from "@tanstack/react-query";
 import type { OutcomeContract } from "../../packages/tansu";
-import { rpcServer } from "../contracts/soroban_tansu";
+import { allowHttp, rpcServer } from "../contracts/soroban_tansu";
 import { errorMessage } from "../utils/contractErrors";
 import type { OutcomeCall } from "../utils/proposalOutcomes";
 import { queryClient } from "./queryClient";
@@ -44,7 +44,7 @@ const contractSpecQuery = (address: string) =>
           contractId: address,
           rpcUrl: import.meta.env.PUBLIC_SOROBAN_RPC_URL,
           networkPassphrase,
-          allowHttp: import.meta.env.DEV,
+          allowHttp,
         })
       ).spec,
     staleTime: Infinity,

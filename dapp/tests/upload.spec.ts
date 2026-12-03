@@ -1,6 +1,6 @@
 import { expect, test } from "./helpers/app";
 import { E2E_ENV } from "./helpers/env";
-import { read } from "./helpers/testnet";
+import { read } from "./helpers/network";
 import { connectWallet } from "./helpers/wallet";
 
 const WORKER = E2E_ENV.PUBLIC_DELEGATION_API_URL;

@@ -4,7 +4,7 @@ import {
   fundedKeypair,
   registerProject,
   uniqueName,
-} from "./helpers/testnet";
+} from "./helpers/network";
 
 const project = uniqueName("browse");
 let proposal = 0;

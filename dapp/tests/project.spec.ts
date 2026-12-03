@@ -13,7 +13,7 @@ import {
   setSubProjects,
   uniqueName,
   updateConfig,
-} from "./helpers/testnet";
+} from "./helpers/network";
 import { connectWallet } from "./helpers/wallet";
 
 test("register a project, then update its config, badges and sub-projects", async ({

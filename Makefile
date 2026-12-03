@@ -1,4 +1,4 @@
-.PHONY: help install prepare rust-lint clean testnet_reset contract_build contract_test contract_deploy contract_help pre_push_hook
+.PHONY: help install prepare rust-lint clean testnet_reset contract_build contract_test e2e e2e_network contract_deploy contract_help pre_push_hook
 .PHONY: radicle_ci radicle_release_candidate radicle_release radicle_register
 .DEFAULT_GOAL := help
 SHELL:=/bin/bash
@@ -140,6 +140,38 @@ contract_build:  ## Build the contracts; Tansu first, as registry-tansu-manager 
 
 contract_test:
 	cargo test
+
+# --------- dApp E2E --------- #
+
+# The local network of the e2e journeys answers on this port, in a container
+# of this engine: `docker`, or `container` for Apple's (which has stopped
+# stellar-core with SIGSEGV after about 13 minutes on this image).
+ifndef e2e_port
+   override e2e_port = 8000
+endif
+
+ifndef e2e_engine
+   override e2e_engine = docker
+endif
+
+e2e: e2e_network  ## Run the dApp's e2e journeys on a local network with this branch's contracts
+	cd dapp && bun run test
+
+# The network has the Testnet passphrase: the GHOSTSIG wallet of the journeys
+# knows no other test network.
+e2e_network: target/stellar-registry.wasm  ## Start the local network (kept between runs) and deploy this branch's contracts on it
+	stellar contract build --optimize --package tansu
+	stellar contract build --optimize --package tansu-executor
+	-$(e2e_engine) run --detach --name tansu-e2e $(build_flags) -p $(e2e_port):8000 \
+	-e NETWORK_PASSPHRASE="Test SDF Network ; September 2015" \
+	docker.io/stellar/quickstart:latest --local --limits testnet
+	dapp/tests/deploy.sh $(e2e_port)
+
+# The Stellar Registry as deployed on testnet, by its WASM hash: the
+# proposal journey resolves contracts by their Registry name.
+target/stellar-registry.wasm:
+	stellar contract fetch --network testnet -o $@ \
+	--wasm-hash 06724c6c3322368e7d1567a6979189cdd9a475e2834beff81f512d9641e6c6ac
 
 
 # --contract-id $(tansu_id-$(network))

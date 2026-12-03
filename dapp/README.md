@@ -110,19 +110,21 @@ The dapp fetches repository metadata directly from provider APIs in the browser.
 bun run lint        # prettier, eslint, knip (unused code) and the contract error mapping
 bun run check       # astro check (TypeScript)
 bun run test:unit   # Vitest: tests/unit/**/*.test.ts
-bun run test        # Playwright flows: tests/*.spec.ts
+make -C .. e2e      # Playwright flows (tests/*.spec.ts) on a local network
+bun run test        # the same, once make e2e_network deployed
 ```
 
 CI runs all four. Unit tests read `.env.example`, not your local `.env`, so they behave the same on every machine.
 
-The Playwright journeys build the app and use it as a person would, against **testnet**: the Tansu contract, Soroban RPC, Horizon, the IPFS upload worker and the git hosts are real. Only the wallet UI is faked. In `tests/helpers/`:
+The Playwright journeys build the app and use it as a person would, against a **local network**: `make e2e` (from the repository root) starts `stellar/quickstart` in a container, builds and deploys this branch's contracts on it (`tests/deploy.sh`, which writes `tests/.env.e2e`) and runs them. Soroban RPC, Horizon and friendbot are the network's own; the upload worker and the IPFS gateway are a local stub; the git hosts are real. Only the wallet UI is faked. In `tests/helpers/`:
 
-- `testnet.ts`: sets up what a journey starts from through the contract bindings (`registerProject`, `createProposal`, …), uploads through the real worker (`land()`) and reads the chain back (`read.*`);
+- `network.ts`: sets up what a journey starts from through the contract bindings (`registerProject`, `createProposal`, …), uploads to the stub (`land()`) and reads the chain back (`read.*`);
+- `ipfs.ts`: the upload worker and gateway stub, which checks each CAR with the worker's `car.ts` and serves its files; `app.ts` routes the app's gateway requests to it;
 - `wallet.ts`: a GHOSTSIG wallet that signs with a friendbot-funded key;
-- `app.ts`: the fixtures (the wallet, funded only for a test that asks for it; the Terms accepted) and the rule that any page error fails the test;
-- `serve.ts` and `env.ts`: serve `dist/` on port 4321, the origin the testnet upload worker accepts (`update.spec.ts` serves its own copy on 4322).
+- `app.ts`: the fixtures (the wallet, funded only for a test that asks for it; the Terms accepted; the gateway routed to the stub) and the rule that any page error fails the test;
+- `serve.ts` and `env.ts`: serve `dist/` on port 4321 (`update.spec.ts` serves its own copy on 4322) and read the local configuration.
 
-A journey that writes fails when the testnet upload worker or Filebase is down: check them before the code. `tests/kit.spec.ts` checks the kit page, with no wallet and no network.
+What the stub does not check (the worker's proof of a landed transaction, its quotas, Filebase) the worker's own tests cover. `tests/kit.spec.ts` checks the kit page, with no wallet and no network.
 
 TypeScript stays on 6.0: typescript-eslint and `astro check` do not support newer versions yet.
 
