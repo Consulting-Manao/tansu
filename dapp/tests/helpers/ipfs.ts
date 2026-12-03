@@ -66,7 +66,12 @@ createServer(async (request, response) => {
     if (root !== cid) {
       return answer(response, 400, JSON.stringify({ error: String(root) }));
     }
+    // Kept all at once: a read never finds a directory without its files.
+    const received = [];
     for await (const block of await CarBlockIterator.fromBytes(bytes)) {
+      received.push(block);
+    }
+    for (const block of received) {
       blocks.set(block.cid.toString(), {
         code: block.cid.code,
         bytes: block.bytes,
