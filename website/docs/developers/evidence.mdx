@@ -45,9 +45,9 @@ The full producer path — generate an artifact, upload it to IPFS, and record t
 ```bash
 tools/evidence/publish.sh \
   --project-key "$TANSU_PROJECT_KEY" \
-  --commit-hash "$GITHUB_SHA" \
+  --commit-hash "$(git rev-parse HEAD)" \
   --kind sbom \
-  --file artifacts/sbom.cyclonedx.json \
+  --file sbom.spdx.json \
   --network testnet \
   --contract-id "$TANSU_CONTRACT_ID" \
   --source-account tansu-admin-testnet
@@ -77,8 +77,8 @@ Use `--dry-run` to upload and print the resulting `set_evidence` invocation with
 ### Makefile shortcut
 
 ```bash
-make contract_set_evidence kind=cve commit=<hash> file=artifacts/trivy-results.json
-make contract_get_evidence commit=<hash>
+make contract_set_evidence kind=cve commit=<hash> file=trivy-results.json
+make contract_get_evidence kind=Cve commit=<hash>
 ```
 
 ## Releases
@@ -115,9 +115,9 @@ ipfs cat "$CID" > evidence.json
 
 Then run artifact-specific checks:
 
-- **SBOM** — inspect the CycloneDX JSON with your SBOM tooling.
+- **SBOM** — inspect it with your SBOM tooling: SPDX JSON for Tansu's releases.
 - **CVE** — inspect the Trivy JSON output.
-- **Attestation** — the CID points to a directory holding the Sigstore bundle and its trust anchor, so verification is fully offline (no forge round-trip):
+- **Attestation** — for Tansu's releases, the in-toto `provenance.json`: it names the commit and lists each file of the release with its SHA-256, so compare `shasum -a 256 <file>` with its `subject[].digest.sha256`. A project that attests on GitHub can store a directory holding the Sigstore bundle and its trust anchor instead, so verification is fully offline (no forge round-trip):
 
   ```bash
   ipfs get "$CID" -o attestation

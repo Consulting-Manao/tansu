@@ -486,21 +486,10 @@ contract_get_max_weight:
     	--project_key $(tansu_key) \
     	--member_address $(admin)
 
-# Generate an artifact, upload it to IPFS, and record its CID on-chain.
-# Requires FILEBASE_TOKEN (or TANSU_IPFS_UPLOAD_COMMAND) in the environment.
-# Override kind/commit/file on the command line, e.g.
-#   make contract_set_evidence kind=cve file=artifacts/trivy-results.json
-ifndef kind
-   override kind = sbom
-endif
-ifndef commit
-   override commit = bc4d84f2b00501ce6c176d797371f65799838720
-endif
-ifndef file
-   override file = artifacts/sbom.cyclonedx.json
-endif
-
-contract_set_evidence:  ## Upload an evidence artifact to IPFS and record its CID on-chain
+# Upload an artifact to IPFS and record its CID as evidence of a commit of the Tansu project:
+#   make contract_set_evidence kind=cve commit=<hash> file=trivy-results.json
+# Needs FILEBASE_TOKEN (or TANSU_IPFS_UPLOAD_COMMAND) in the environment.
+contract_set_evidence:  ## Upload file=<path> to IPFS and record it as kind=<sbom|cve|attestation> evidence of commit=<hash>
 	tools/evidence/publish.sh \
 		--project-key $(tansu_key) \
 		--commit-hash $(commit) \
@@ -511,7 +500,7 @@ contract_set_evidence:  ## Upload an evidence artifact to IPFS and record its CI
 		--source-account $(admin) \
 		--maintainer $(admin)
 
-contract_get_evidence:  ## Read the stored evidence history for a commit and kind
+contract_get_evidence:  ## Read the evidence of commit=<hash> for kind=<Sbom|Cve|Attestation>
 	stellar contract invoke \
     	--source-account $(admin) \
     	--network $(network) \
@@ -520,7 +509,7 @@ contract_get_evidence:  ## Read the stored evidence history for a commit and kin
     	get_evidence \
     	--project_key $(tansu_key) \
     	--commit_hash $(commit) \
-    	--kind Sbom
+    	--kind $(kind)
 
 # --------- Release --------- #
 
