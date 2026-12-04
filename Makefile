@@ -33,10 +33,10 @@ ifndef wasm
 endif
 
 # The Stellar CLI image the contracts are released in, pinned by digest: stellar-cli
-# 28.0.0, linux/arm64. The digest is written into each WASM's metadata (`bldimg`), so
+# 30.0.1, linux/arm64. The digest is written into each WASM's metadata (`bldimg`), so
 # an independent rebuild uses the same image on the same architecture.
 ifndef image
-   override image = docker.io/stellar/stellar-cli@sha256:038a39c82927d7fa32066ed8fea9e44b402b0bdecf483450a2bbe2c7c0daba11
+   override image = docker.io/stellar/stellar-cli@sha256:fde8eb9e23d3c7d24947d7e4e393cd2ee1b95398264fb99abeb0fee04f1027fd
 endif
 
 # The container engine of every target that runs one (the release build, deps_update, the
