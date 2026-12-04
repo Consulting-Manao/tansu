@@ -69,6 +69,9 @@ override collateral_contract_id = $(shell stellar contract id asset --asset nati
 
 override executor_id = $(shell cat deployments/tansu-executor-$(network) 2>/dev/null)
 
+# The key of the Tansu project on Tansu: its commits, evidence and releases are recorded under it.
+override tansu_key = 37ae83c06fde1043724743335ac2f3919307892ee6307cce8c0c63eaa549e156
+
 # Add help text after each target name starting with '\#\#'
 help:   ## show this help
 	@echo -e "Help for this makefile\n"
@@ -120,8 +123,6 @@ rust-lint:
 	cargo fmt -- --emit files
 
 clean:
-	rm target/wasm32v1-none/release/*.wasm
-	rm target/wasm32v1-none/release/*.d
 	cargo clean
 
 # --------- CONTRACT BUILD/TEST/DEPLOY --------- #
@@ -463,7 +464,7 @@ contract_commit:
     	-- \
     	commit \
     	--maintainer $(admin) \
-    	--project_key 37ae83c06fde1043724743335ac2f3919307892ee6307cce8c0c63eaa549e156 \
+    	--project_key $(tansu_key) \
     	--hash bc4d84f2b00501ce6c176d797371f65799838720
 
 contract_get_commit:
@@ -473,7 +474,7 @@ contract_get_commit:
     	--id $(tansu_id) \
     	-- \
     	get_commit \
-    	--project_key 37ae83c06fde1043724743335ac2f3919307892ee6307cce8c0c63eaa549e156
+    	--project_key $(tansu_key)
 
 contract_get_max_weight:
 	stellar contract invoke \
@@ -482,7 +483,7 @@ contract_get_max_weight:
     	--id $(tansu_id) \
     	-- \
     	get_max_weight \
-    	--project_key 37ae83c06fde1043724743335ac2f3919307892ee6307cce8c0c63eaa549e156 \
+    	--project_key $(tansu_key) \
     	--member_address $(admin)
 
 # Generate an artifact, upload it to IPFS, and record its CID on-chain.
@@ -501,7 +502,7 @@ endif
 
 contract_set_evidence:  ## Upload an evidence artifact to IPFS and record its CID on-chain
 	tools/evidence/publish.sh \
-		--project-key 37ae83c06fde1043724743335ac2f3919307892ee6307cce8c0c63eaa549e156 \
+		--project-key $(tansu_key) \
 		--commit-hash $(commit) \
 		--kind $(kind) \
 		--file $(file) \
@@ -517,14 +518,11 @@ contract_get_evidence:  ## Read the stored evidence history for a commit and kin
     	--id $(tansu_id) \
     	-- \
     	get_evidence \
-    	--project_key 37ae83c06fde1043724743335ac2f3919307892ee6307cce8c0c63eaa549e156 \
+    	--project_key $(tansu_key) \
     	--commit_hash $(commit) \
     	--kind Sbom
 
 # --------- Release --------- #
-
-# The Tansu project on the network, whose releases are declared on-chain.
-override tansu_key = 37ae83c06fde1043724743335ac2f3919307892ee6307cce8c0c63eaa549e156
 
 # The commit of tag=<vX.Y.Z> becomes the latest commit of the project, and the
 # provenance and the SBOM in release/<tag>/ become evidence of it. The maintainer of the project
@@ -565,7 +563,7 @@ contract_declare_release:  ## Declare release tag=<vX.Y.Z> on the Tansu project:
 
 pre_push_hook:
 	TANSU_CONTRACT_ID=$(tansu_id) \
-	TANSU_PROJECT_KEY=37ae83c06fde1043724743335ac2f3919307892ee6307cce8c0c63eaa549e156 \
+	TANSU_PROJECT_KEY=$(tansu_key) \
 	uv run --with soroban pre-commit/tansu_pre_push.py
 
 # --------- NQG --------- #
