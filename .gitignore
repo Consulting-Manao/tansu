@@ -1,7 +1,6 @@
 # Soroban
 release
 target
-contract/target
 **/test_snapshots
 mutants*
 
@@ -23,7 +22,8 @@ dist
 
 # website and dApp
 node_modules
-package-lock.json
+# Decoded anonymous ballots (dapp/scripts/export-decoded-votes.ts)
+decoded-votes-export
 
 # Production
 build
@@ -31,10 +31,6 @@ build
 # Generated files
 .docusaurus
 .cache-loader
-
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
 # Local Netlify folder
 .netlify

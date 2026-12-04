@@ -63,7 +63,6 @@
   "scripts": {
     "check": "astro check",
     "build": "astro build",
-    "build:lighthouse": "LIGHTHOUSE_BUILD=true astro build",
     "dev": "astro dev",
     "preview": "astro preview",
     "start": "astro dev",
@@ -72,7 +71,7 @@
     "lint": "prettier -c . && eslint src/ --ext .ts,.tsx,.jsx && knip && bun scripts/validate-contract-errors.js && bun scripts/check-tokens.js",
     "validate-errors": "bun scripts/validate-contract-errors.js",
     "format": "prettier --write .",
-    "audit": "bun run build:lighthouse && bunx serve dist -l 3000 & sleep 8 && bunx lighthouse http://localhost:3000 --output=json --output-path=./lighthouse-local-results.json --chrome-flags=\"--headless --disable-dev-shm-usage\" && pkill -f serve && cat lighthouse-local-results.json | jq '.categories | with_entries(.value = .value.score)'",
+    "audit": "bun run build && bunx serve dist -l 3000 & sleep 8 && bunx lighthouse http://localhost:3000 --output=json --output-path=./lighthouse-local-results.json --chrome-flags=\"--headless --disable-dev-shm-usage\" && pkill -f serve && cat lighthouse-local-results.json | jq '.categories | with_entries(.value = .value.score)'",
     "netlify:status": "netlify status",
     "netlify:link:staging": "netlify link --id b637f4df-4886-4cc7-bc3b-6bfa12e6f351",
     "netlify:link:production": "netlify link --id 12f7130e-323b-42d5-b2cb-69df80676a79",
