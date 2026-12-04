@@ -310,22 +310,24 @@ in_container = set -o pipefail; git ls-files -z | COPYFILE_DISABLE=1 tar -c --no
 # check do not support TypeScript 7 yet, so the dApp's stays as it is.
 cooldown = 7
 bun_update = bun update --latest --lockfile-only --minimum-release-age $$(($(cooldown) * 86400))
-bun_dirs = dapp website dapp/workers/ipfs-delegation
-cargo_manifests = Cargo.toml $(wildcard contracts/*/Cargo.toml)
+# Only these manifests and lockfiles come back: each archive is extracted by name. The bindings
+# package is a workspace of the dApp, whose lockfile covers it.
+cargo_files = Cargo.lock Cargo.toml $(wildcard contracts/*/Cargo.toml)
+bun_files = dapp/packages/tansu/package.json $(foreach dir,dapp website dapp/workers/ipfs-delegation,$(dir)/package.json $(dir)/bun.lock)
 
-# Only the manifests and lockfiles come back. cargo-edit raises the requirements, majors included.
+# cargo-edit raises the requirements, majors included.
 .PHONY: deps_update
 deps_update:  ## Update Cargo and Bun dependencies to their latest releases, in containers (engine=)
 	$(in_container) $(rust_image) sh -c 'mkdir /tmp/src && cd /tmp/src && tar -x && \
 		export CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="$(cooldown) days" && \
 		cargo install cargo-edit@0.13.14 --locked >&2 && \
 		cargo upgrade --incompatible --pinned --recursive false >&2 && cargo update >&2 && \
-		tar -c Cargo.lock $(cargo_manifests)' | tar -x
+		tar -c $(cargo_files)' | tar -x $(cargo_files)
 	$(in_container) $(bun_image) sh -c 'mkdir /tmp/src && cd /tmp/src && tar -x && \
-		(cd dapp && $(bun_update) "!typescript" >&2) && \
+		(cd dapp && $(bun_update) --recursive "!typescript" >&2) && \
 		(cd website && $(bun_update) >&2) && \
 		(cd dapp/workers/ipfs-delegation && $(bun_update) >&2) && \
-		tar -c $(foreach dir,$(bun_dirs),$(dir)/package.json $(dir)/bun.lock)' | tar -x
+		tar -c $(bun_files)' | tar -x $(bun_files)
 	git diff --stat
 
 # --------- CI --------- #
