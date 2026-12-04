@@ -35,7 +35,7 @@ make contract_build        # stellar contract build --optimize (target wasm32v1-
 make contract_test         # cargo test (all contracts)
 cargo test test_name       # single test; tests live in contracts/tansu/src/tests/
 make rust-lint             # cargo clippy --all-targets --all-features -- -Dwarnings + cargo fmt
-make contract_bindings     # regenerate TS bindings into dapp/packages/* (builds first)
+make contract_bindings     # regenerate dapp/packages/tansu from the built WASM (source, dist, prettier)
 ```
 
 ### Dependencies (repo root)

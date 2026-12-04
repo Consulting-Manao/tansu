@@ -163,18 +163,13 @@ target/stellar-registry.wasm:
 	--wasm-hash 06724c6c3322368e7d1567a6979189cdd9a475e2834beff81f512d9641e6c6ac
 
 
-# --contract-id $(tansu_id-$(network))
-contract_bindings: contract_build  ## Create bindings
-	stellar contract bindings typescript \
-		--network $(network) \
-		--wasm $(wasm) \
-		--output-dir dapp/packages/tansu \
-		--overwrite && \
-	cd dapp/packages/tansu && \
-	bun install --latest && \
-	bun update --latest && \
-	bun run build && \
-	bun format
+# Only the generated source replaces ours: the package keeps its own package.json and
+# tsconfig.json, which the generator's template would overwrite.
+contract_bindings: contract_build  ## Regenerate the dApp's TypeScript bindings from the Tansu WASM
+	stellar contract bindings typescript --wasm $(wasm) --output-dir target/bindings --overwrite
+	cp target/bindings/src/index.ts dapp/packages/tansu/src/index.ts
+	cd dapp/packages/tansu && bun run build
+	cd dapp && bunx prettier --write packages/tansu
 
 executor_deploy:  ## Deploy the executor running proposal outcomes from executor_wasm (no admin, no upgrade)
 	id=$$(stellar contract deploy \

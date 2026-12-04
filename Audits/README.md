@@ -39,10 +39,6 @@ Severity is the verified one. "Open" means no change in the code yet.
 | H-1 | Low | Contract | A maintainer of many cheap projects can fill any member's single record to the ledger entry limit (first noted as L-04 in the [2026-09-28 pre-audit](2026-09-28-pre-audit.md)) | Open. Mitigated in `302933a`, not closed: a member can remove a project from its own record, but re-adding costs the attacker one transaction. Confirmed by a test in the 2026-11-10 round and rated low there (510 projects, 2,550 XLM not returned; another project's badge for the member then fails, and the removal loses to the re-add). Structural fix: one entry per `(project, member)` |
 | H-2 | Low | Contract | Every proposal id was permanent, so 9,000 proposals closed a project's governance | Fixed in `302933a`: the page cap is removed |
 
-## Still to do
-
-- Regenerate the bindings in `dapp/packages/tansu` with `make contract_bindings`: they carry the old `set_badges` and `get_dao` doc text (no signature changed).
-
 ## Assessments
 
 One dated file per round, in this folder, newest first. Earlier rounds describe older code; their open items are not tracked above unless they appear there.
