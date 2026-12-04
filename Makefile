@@ -1,5 +1,5 @@
 .PHONY: help install prepare rust-lint clean testnet_reset contract_build contract_test e2e e2e_network contract_deploy contract_help pre_push_hook
-.PHONY: radicle_ci radicle_e2e radicle_release_candidate radicle_release radicle_register
+.PHONY: ci radicle_ci radicle_e2e radicle_release_candidate radicle_release radicle_register
 .DEFAULT_GOAL := help
 SHELL:=/bin/bash
 
@@ -327,23 +327,30 @@ deps_update:  ## Update Cargo and Bun dependencies to their latest releases, in 
 		tar -c $(foreach dir,$(bun_dirs),$(dir)/package.json $(dir)/bun.lock)' | tar -x
 	git diff --stat
 
+# --------- CI --------- #
+
+# What CI checks once a Tansu WASM is in target/wasm32v1-none/release: the tests (the
+# upgrade test installs that WASM and the registry manager's tests run it; the others run
+# the same source natively), clippy, the format, and Trivy.
+ci_checks = cargo test && cargo clippy --all-targets --all-features -- -Dwarnings && cargo fmt --check && \
+	trivy fs --no-progress --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH --skip-dirs '**/node_modules,**/target,release,.claude' .
+
+# The CI, in the working tree: the contracts, then the dApp, the website, the worker and the
+# hooks (tools/lint.sh). The hooks rewrite what they fix: commit first.
+ci: contract_build  ## Build, test, lint and scan the working tree (contracts, dApp, website, worker)
+	$(ci_checks)
+	tools/lint.sh
+
 # --------- Radicle --------- #
 
 # .radicle is the radicle-ci-cd submodule: git submodule update --init
 radicle_push:
 	git push rad main
 
-# What CI checks once a Tansu WASM is in target/wasm32v1-none/release: the tests (the
-# upgrade test installs that WASM and the registry manager's tests run it; the others run
-# the same source natively), clippy, the format, and Trivy.
-ci_checks = cargo test && cargo clippy --all-targets --all-features -- -Dwarnings && cargo fmt --check && \
-	trivy fs --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH --skip-dirs '**/node_modules,**/target,release,.claude' .
-
-# The CI, as a Radicle job of HEAD (`rad-job show $(git rev-parse HEAD)` lists its runs); the
-# log goes to the rad-ci branch. The contracts, then the dApp, the website, the worker and the
-# hooks (tools/lint.sh). It runs in the working tree: commit first. A CI host runs it on every push.
-radicle_ci:  ## Build, test, lint and scan HEAD (contracts, dApp, website, worker) as a Radicle job
-	RADICLE_CI_CMD="make contract_build && $(ci_checks) && tools/lint.sh" .radicle/ci.sh
+# make ci as a Radicle job of HEAD (`rad-job show $(git rev-parse HEAD)` lists its runs); the
+# log goes to the rad-ci branch. A CI host runs it on every push.
+radicle_ci:  ## Run make ci as a Radicle job of HEAD
+	RADICLE_CI_CMD='make ci' .radicle/ci.sh
 
 # The dApp's journeys (make e2e), as a Radicle job of HEAD. Apart from radicle_ci: they need
 # a container engine for their local network, which the CI host's container does not have.

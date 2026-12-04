@@ -69,11 +69,12 @@ Vitest resolves path aliases `@service`, `types`, `utils`, `contracts`, `schemas
 ### Linting / pre-commit
 
 ```bash
-pre-commit install
-pre-commit run --all-files
+pre-commit install         # the hooks, on each commit
+make ci                    # the CI, in the working tree
+make radicle_ci            # make ci as a Radicle job of HEAD
 ```
 
-Radicle is the CI. `make radicle_ci` is the one job, of `HEAD` (commit first), and a CI host runs it on every push: it builds and tests the contracts, runs clippy, the format and Trivy, then `tools/lint.sh`: every hook on all files, the dApp's unit tests and build, the website's build, the worker's types and tests, and the website's copy of `legal/`. `make radicle_e2e` runs the dApp's journeys (`make e2e`) as a Radicle job; they need a container engine, which the CI host's container does not have, so it does not run them. The only GitHub workflow left is `sbom-pg-atlas.yml`: PG Atlas knows the repository by GitHub's OIDC token.
+Radicle is the CI. `make ci` is the whole check, in the working tree: it builds and tests the contracts, runs clippy, the format and Trivy, then `tools/lint.sh`: every hook on all files, the dApp's unit tests and build, the website's build, the worker's types and tests, and the website's copy of `legal/`. The hooks alone (`pre-commit run --all-files`) need what it prepares first: the built Tansu WASM and the Bun installs. `make radicle_ci` is `make ci` as a Radicle job of `HEAD` (commit first), and a CI host runs it on every push. `make radicle_e2e` runs the dApp's journeys (`make e2e`) as a Radicle job; they need a container engine, which the CI host's container does not have, so it does not run them. The only GitHub workflow left is `sbom-pg-atlas.yml`: PG Atlas knows the repository by GitHub's OIDC token.
 
 Hooks: zizmor (GitHub Actions), ruff + ruff-format (Python), clippy `-Dwarnings` + rustfmt (Rust), prettier + eslint + astro check (dApp), website format/lint. A pre-push stage hook records the commit hash on-chain.
 

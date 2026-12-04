@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 # Lint and check the contracts, the dApp, the website and the upload worker: every pre-commit
-# hook on all files, then what the hooks do not cover. `make radicle_ci` runs it after the
-# contracts' checks. It works on the working tree and the hooks rewrite what they fix: commit first.
+# hook on all files, then what the hooks do not cover. `make ci` runs it after building and
+# checking the contracts: the clippy hook compiles the registry manager, which imports the built
+# Tansu WASM. It works on the working tree and the hooks rewrite what they fix: commit first.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-# clippy compiles the registry manager, which imports the Tansu WASM
-rustup target add wasm32v1-none
-stellar contract build --package tansu
 for dir in dapp website dapp/workers/ipfs-delegation; do
     (cd "$dir" && bun install --frozen-lockfile)
 done

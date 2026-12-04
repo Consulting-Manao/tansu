@@ -43,9 +43,9 @@ guaranty the quality of the code. Some minor modification on a function can
 have unexpected implications. With a single commit, everything can go south!
 The `main` branch is always on a passing state: CI is green and the code works.
 
-Radicle is the CI. One Radicle job checks your last commit, `make radicle_ci`: it
-builds and tests the contracts, lints them and scans the dependencies, then runs
-`tools/lint.sh` for the rest. It runs in your working tree, so commit first.
+Radicle is the CI. `make ci` checks your working tree: it builds and tests the
+contracts, lints them and scans the dependencies, then runs `tools/lint.sh` for the
+rest. `make radicle_ci` runs it as a Radicle job of your last commit, so commit first:
 `rad-job show "$(git rev-parse HEAD)"` lists the runs, and their logs are on the
 `rad-ci` branch. A CI host runs the same job on every push.
 
@@ -55,10 +55,14 @@ your last commit.
 
 ### Linter
 
-The linters are the pre-commit hooks of `.pre-commit-config.yaml`. `tools/lint.sh`
-runs every hook on all files, then the dApp's unit tests and build, the
-website's build, the upload worker's types and tests, and a check that the website's copy
-of the legal texts matches `legal/`. It needs pre-commit, Bun and the Stellar CLI.
+The linters are the pre-commit hooks of `.pre-commit-config.yaml`. `tools/lint.sh`,
+the second half of `make ci`, runs every hook on all files, then the dApp's unit tests
+and build, the website's build, the upload worker's types and tests, and a check that
+the website's copy of the legal texts matches `legal/`.
+
+`make ci` needs Rust with clippy, rustfmt and the `wasm32v1-none` target, the Stellar
+CLI, Trivy, pre-commit and Bun; `make radicle_ci` also needs `rad` and `rad-job`
+(`cargo install radicle-job --locked`).
 
 ## GIT
 
