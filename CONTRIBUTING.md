@@ -39,8 +39,8 @@ git submodule update --init   # .radicle: the CI and release scripts
 make help
 ```
 
-`AGENTS.md` lists the commands of each part: the contracts, the dApp, the website and
-the upload worker.
+`AGENTS.md` lists the commands of the contracts and the dApp; the website's are at the end
+of this page.
 
 *For IPFS uploads via Filebase, see the guide at `dapp/workers/ipfs-delegation/README.md` for setup instructions.
 You only need to configure this if you're working on the IPFS delegation worker itself.*
@@ -66,9 +66,9 @@ your last commit. A first run needs the dApp's dependencies and Playwright's bro
 ### Linter
 
 The linters are the pre-commit hooks of `.pre-commit-config.yaml`. `tools/lint.sh`,
-the second half of `make ci`, runs every hook on all files, then the dApp's unit tests
-and build, the website's build, the upload worker's types and tests, and a check that
-the website's copy of the legal texts matches `legal/`.
+the second half of `make ci`, runs every hook on all files and checks that the website's
+copy of the legal texts matches `legal/`, then runs the dApp's unit tests and build, the
+website's build, and the upload worker's types and tests.
 
 `make ci` needs Rust with clippy, rustfmt and the `wasm32v1-none` target, the Stellar
 CLI, Trivy, pre-commit and Bun; `make radicle_ci` also needs `rad` and `rad-job`
