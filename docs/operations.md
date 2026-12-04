@@ -161,8 +161,7 @@ tag=v4.0.0 wasm=release/v4.0.0/tansu_v4.0.0.wasm network=mainnet
    no active proposal that the new code could not finish, the XLM of the upload (about
    0.9 XLM per KB of code on mainnet: 78 XLM for v4). The command uploads, proposes and shows the proposal:
    its hash is the SHA-256 of the WASM, which the candidate printed and
-   `release/<tag>/provenance.json` lists. Never run it with
-   `make -n`: make sends the upload while printing.
+   `release/<tag>/provenance.json` lists.
 
    ```bash
    make contract_propose_upgrade network=$network wasm=$wasm

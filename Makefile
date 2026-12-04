@@ -232,7 +232,7 @@ contract_propose_upgrade:  ## Upload the release WASM given as wasm=<path> (paid
     	-- \
     	propose_upgrade \
 		--admin $(admin) \
-		--new_wasm_hash $(shell stellar contract upload --source-account $(uploader) --network $(network) --wasm $(wasm))
+		--new_wasm_hash $$(stellar contract upload --source-account $(uploader) --network $(network) --wasm $(wasm))
 	$(MAKE) contract_get_upgrade_proposal
 
 contract_approve_upgrade:  ## Approve the current upgrade proposal
