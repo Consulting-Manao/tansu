@@ -2,8 +2,8 @@
 
 This document describes how to configure and operate the Tansu Soroban contracts,
 and how to respond to incidents. It covers `contracts/tansu` and
-`contracts/registry-tansu-manager`. The dApp, the events service and the IPFS worker
-are only covered where they affect on-chain operations.
+`contracts/registry-tansu-manager`. The dApp and the IPFS worker are only covered
+where they affect on-chain operations.
 
 ## Networks and identities
 

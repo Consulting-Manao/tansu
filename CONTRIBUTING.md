@@ -31,7 +31,16 @@ Current BDFL: Pamphile Tupui Roy `@tupui`
 
 ### Local development
 
-After cloning the repository, see the various Makefiles.
+```bash
+rad clone rad:zssaAF91kxuquZmZCV2SiK2FNX6s
+# git clone https://radicle.consulting-manao.com/zssaAF91kxuquZmZCV2SiK2FNX6s.git tansu
+cd tansu
+git submodule update --init   # .radicle: the CI and release scripts
+make help
+```
+
+`AGENTS.md` lists the commands of each part: the contracts, the dApp, the website and
+the upload worker.
 
 *For IPFS uploads via Filebase, see the guide at `dapp/workers/ipfs-delegation/README.md` for setup instructions.
 You only need to configure this if you're working on the IPFS delegation worker itself.*
@@ -51,7 +60,8 @@ rest. `make radicle_ci` runs it as a Radicle job of your last commit, so commit 
 
 The dApp's journeys (`make e2e`) need a container engine for their local network, which
 the CI host's container does not have: `make radicle_e2e` runs them as a Radicle job of
-your last commit.
+your last commit. A first run needs the dApp's dependencies and Playwright's browser:
+`cd dapp && bun install && bunx playwright install chromium`.
 
 ### Linter
 
@@ -85,14 +95,14 @@ This project is using pre-commit hooks. So you have to set it up like this:
 
 ```bash
 pre-commit install
-pre-commit run --all-files
 ```
 
 When you try to commit your changes, it will launch the pre-commit hooks
 (`.pre-commit-config.yaml`)
 and modify the files if there are any changes to be made for the commit to be
 accepted. If you don't use this feature and your changes are not compliant
-(linter), CI will fail.
+(linter), CI will fail. `make ci` runs every hook on all files: they need the built
+contracts and the Bun installs it prepares first.
 
 ### Recipe for new feature
 
@@ -149,13 +159,13 @@ Automatic Netlify branch deploy sources:
 - Staging (`testnet.tansu.dev`): branch `main`.
 - Production (`app.tansu.dev`): branch `app_prod`.
 
-Locally we can test using the Netlify CLI:
+A maintainer can also deploy by hand with the Netlify CLI:
 
 1. Link the local `dapp/` folder to the target Netlify project:
     - Staging: `bun run netlify:link:staging`
     - Production: `bun run netlify:link:production`
 2. Verify the active target: `bun run netlify:status`
-3. Deploy: `bun run netlify:deploy`
+3. Publish to the linked project's live site: `bun run netlify:deploy` (`netlify deploy --prod`)
 
 Netlify UI settings required for cloud builds (both projects):
 

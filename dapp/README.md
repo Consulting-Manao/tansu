@@ -107,14 +107,14 @@ The dapp fetches repository metadata directly from provider APIs in the browser.
 ## Testing
 
 ```bash
-bun run lint        # prettier, eslint, knip (unused code) and the contract error mapping
+bun run lint        # prettier, eslint, knip (unused code), the contract error mapping and the design tokens
 bun run check       # astro check (TypeScript)
 bun run test:unit   # Vitest: tests/unit/**/*.test.ts
 make -C .. e2e      # Playwright flows (tests/*.spec.ts) on a local network
 bun run test        # the same, once make e2e_network deployed
 ```
 
-CI runs all four. Unit tests read `.env.example`, not your local `.env`, so they behave the same on every machine.
+`make ci` (from the repository root) runs the first three; the journeys run when asked, with `make e2e`, or `make radicle_e2e` for a Radicle job. Unit tests read `.env.example`, not your local `.env`, so they behave the same on every machine.
 
 The Playwright journeys build the app and use it as a person would, against a **local network**: `make e2e` (from the repository root) starts `stellar/quickstart` in a container, builds and deploys this branch's contracts on it (`tests/deploy.sh`, which writes `tests/.env.e2e`) and runs them. Soroban RPC, Horizon and friendbot are the network's own; the upload worker and the IPFS gateway are a local stub; the git hosts are real. Only the wallet UI is faked. In `tests/helpers/`:
 

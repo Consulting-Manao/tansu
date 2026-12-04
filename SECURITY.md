@@ -8,8 +8,8 @@ issue, a patch or on Discord.
 
 A useful report says:
 
-- what is affected: the contract, the dApp, the IPFS upload worker, the events
-  service or the website, and the version, commit or contract ID;
+- what is affected: the contract, the dApp, the IPFS upload worker or the
+  website, and the version, commit or contract ID;
 - how to reproduce it, ideally as a test or a script against testnet or a
   local network;
 - what an attacker gains.

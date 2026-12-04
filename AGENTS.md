@@ -15,7 +15,7 @@ This file provides comprehensive guidance for AI assistants (Claude, Cursor, Vib
 
 ### Repository Structure (Monorepo)
 
-- `contracts/` — Rust workspace (soroban-sdk): `contracts/tansu` (the Tansu contract). The Stellar community membership contract lives in its own repository, `stellar-membership`
+- `contracts/` — Rust workspace (soroban-sdk): `contracts/tansu` (the Tansu contract), `contracts/tansu-executor` (runs the outcome calls of proposals; no storage, admin or upgrade) and `contracts/registry-tansu-manager` (a contract that, as maintainer of a project, signs the single outcome call of an approved proposal). The Stellar community membership contract lives in its own repository, `stellar-membership`
 - `dapp/` — Astro + React + TypeScript frontend, Bun as package manager, deployed on Netlify
 - `dapp/packages/tansu` — TypeScript contract bindings **generated** from the WASM (do not hand-edit; regenerate with `make contract_bindings`)
 - `dapp/workers/ipfs-delegation/` — Cloudflare worker for IPFS uploads via Filebase (has its own README)
@@ -26,7 +26,7 @@ This file provides comprehensive guidance for AI assistants (Claude, Cursor, Vib
 
 ## Commands Reference
 
-`make help` lists all Makefile targets. Makefile defaults: `network=testnet` (override with `network=mainnet` or anything else for local), contract IDs read from `deployments/tansu-<network>` (the executor's from `tansu-executor-<network>`).
+`make help` lists the main Makefile targets. Makefile defaults: `network=testnet` (override with `network=mainnet`), contract IDs read from `deployments/tansu-<network>` (the executor's from `tansu-executor-<network>`).
 
 ### Contracts (repo root)
 
@@ -57,8 +57,8 @@ make e2e                   # (repo root) Playwright e2e: the production build ag
 bun run test               # the same journeys once make e2e_network deployed (tests/*.spec.ts)
 bunx playwright test tests/governance.spec.ts   # single e2e file
 bun run test:unit          # vitest, includes tests/unit/**/*.test.ts
-bunx vitest run tests/unit/utils/errorHandler.test.ts # single unit test
-bun run lint               # prettier -c + eslint + knip (unused files, exports, deps) + validate-contract-errors
+bunx vitest run tests/unit/utils/contractErrors.test.ts # single unit test
+bun run lint               # prettier -c + eslint + knip (unused files, exports, deps) + validate-contract-errors + check-tokens
 bun run format
 bun run check              # astro check
 bun run art                # regenerate the hero and band art (scripts/history-art.py, Python 3)
@@ -76,7 +76,7 @@ make radicle_ci            # make ci as a Radicle job of HEAD
 
 Radicle is the CI. `make ci` is the whole check, in the working tree: it builds and tests the contracts, runs clippy, the format and Trivy, then `tools/lint.sh`: every hook on all files, the dApp's unit tests and build, the website's build, the worker's types and tests, and the website's copy of `legal/`. The hooks alone (`pre-commit run --all-files`) need what it prepares first: the built Tansu WASM and the Bun installs. `make radicle_ci` is `make ci` as a Radicle job of `HEAD` (commit first), and a CI host runs it on every push. `make radicle_e2e` runs the dApp's journeys (`make e2e`) as a Radicle job; they need a container engine, which the CI host's container does not have, so it does not run them. The only GitHub workflow left is `sbom-pg-atlas.yml`: PG Atlas knows the repository by GitHub's OIDC token.
 
-Hooks: zizmor (GitHub Actions), ruff + ruff-format (Python), clippy `-Dwarnings` + rustfmt (Rust), prettier + eslint + astro check (dApp), website format/lint. A pre-push stage hook records the commit hash on-chain.
+Hooks: zizmor (GitHub Actions), ruff + ruff-format (Python), clippy `-Dwarnings` + rustfmt (Rust), prettier + eslint + astro check (dApp), website format/lint. The `tansu` hook, which records the commit hash on-chain, is a pre-push stage hook: it runs only where `pre-commit install -t pre-push` was run, or by hand with `make pre_push_hook`.
 
 ## Architecture
 
@@ -89,7 +89,7 @@ One `Tansu` contract implementing four traits, one file per domain (all wired in
 - `VersioningTrait` (`contract_versioning.rs`) — project registration (requires a 5 XLM collateral via the native-asset SAC), commit hash tracking, evidence records (SBOM/CVE artifacts as IPFS CIDs)
 - `DaoTrait` (`contract_dao.rs`) — proposals with public or anonymous voting; anonymous votes use BLS12-381 commitments (`build_commitments_from_votes`, `proof`), tallies revealed at `execute` time; optional `outcome_contracts` invoked on execution. `execute` runs after `voting_ends_at` plus the execute delay, or earlier once the project's attestation threshold of its current maintainers hold a ballot on the proposal (counted in `execute`, nothing stored; no wait after that quorum). Any maintainer can `veto` an active proposal (during the vote and the execute delay): it only rejects, setting `Vetoed` and nothing else, so it runs no outcome, repays the deposit and cannot be undone; who vetoed, the reason's CID and when stay in a persistent `Veto` entry (`get_veto`); `revoke_proposal` stays for spam (it deletes, the deposit is forfeited). Ballots are temporary entries that live until 14 days after the normal execution time, `voting_ends_at` plus the execute delay (`BALLOT_GRACE`); voters, tallies and proposals stay persistent, and `execute` checks the persistent aggregate. `vote` takes the CID of the voter's comment as an optional last argument, kept in a `VoteComment` temporary entry with the ballot's lifetime (`get_vote_comment`; `remove_vote` deletes it). `MigrationTrait` (`contract_migration.rs`) is kept empty between upgrades that need a data migration
 
-Cross-contract references (`ContractRef` in `types.rs`) carry an optional WASM hash validated against on-chain data before invocation (`validate_contract` in `lib.rs`). Maintainer authorization goes through `auth_maintainers` in `lib.rs`. Errors are a single `ContractErrors` enum in `errors.rs` (mirrored in the dApp — see validate-contract-errors above). Tests are integration-style in `src/tests/` with expected-cost snapshots in `test_snapshots/`.
+Cross-contract references (`ContractRef` in `types.rs`) carry an optional WASM hash validated against on-chain data before invocation (`validate_contract` in `lib.rs`). Maintainer authorization goes through `auth_maintainers` in `lib.rs`. Errors are a single `ContractErrors` enum in `errors.rs` (mirrored in the dApp — see validate-contract-errors above). Tests are integration-style in `src/tests/`; the SDK writes their snapshots to `test_snapshots/`, which git ignores.
 
 ### dApp (`dapp/`)
 
