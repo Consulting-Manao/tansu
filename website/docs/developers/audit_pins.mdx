@@ -1,0 +1,52 @@
+---
+sidebar_position: 9
+---
+
+# Audit Pins
+
+An audit covers the code that existed when it was done. A dApp that keeps shipping, as every dApp does, is soon running code nobody reviewed, and a directory that lists it once cannot tell. An **audit pin** ties an audit to the one thing that cannot be argued about: the SHA-256 of the WASM a contract runs on-chain.
+
+It needs no change to the contract. It uses [evidence](./evidence.mdx) as it is.
+
+```text
+(auditor's project_key, sha256 of the audited WASM, Attestation) -> CID of the audit report
+```
+
+## How an auditor pins a report
+
+The audit firm registers a Tansu project once (its project key is the keccak256 of its name, so anyone can derive it). For each audited deployment it records the report against the WASM hash, with the same tool as any evidence:
+
+```bash
+tools/evidence/publish.sh \
+  --project-key "$FIRM_PROJECT_KEY" \
+  --commit-hash "$(sha256sum contract.wasm | cut -d' ' -f1)" \
+  --kind attestation \
+  --file report.pdf \
+  --network mainnet --contract-id "$TANSU_CONTRACT_ID" --source-account firm-signer
+```
+
+The contract accepts a SHA-256 in the commit hash field, because a Git SHA-256 object name is also 64 lowercase hex characters. The partners then `attest` the report, and the project's attestation threshold decides when it is final. Only the firm's own maintainers can write, so the pin is the firm's claim and not the dApp's.
+
+## How a directory checks
+
+```bash
+tools/audit-pins/check.sh listing.json
+```
+
+For each listed contract the script fetches the WASM it runs now, hashes it, and asks each accepted auditor for evidence on that hash. See `tools/audit-pins/listing.example.json`.
+
+```text
+Blend     CAQQR5SW  c1f4502a  AUDITED by demoauditfirm, report bafy... (2/2 signed)
+Tansu     CDXINK2T  0c254b05  PENDING at demoauditfirm, report bafk... (1/2 signed, not final)
+Example   CBZZ0000  9f3a1d22  CHANGED since listing (was 41ab07c9): NO AUDIT PINNED FOR THIS CODE
+```
+
+- `AUDITED` means a final pin exists for exactly this code.
+- `PENDING` means a pin exists but the firm's partners have not all signed.
+- `NO AUDIT PINNED FOR THIS CODE` covers a contract that was never audited and one whose code changed, which is the point: both need the same answer. Give a contract a `listed` hash and the script also says `CHANGED since listing`.
+
+The script exits 1 when any contract is not `AUDITED`, and 2 when the registry cannot be read, so an outage never reads as "no audit". Run it on a schedule or before listing.
+
+## What it does not tell you
+
+A pin says this exact code was reviewed by this firm. It does not say the code is safe, that the dApp's other contracts or its front end were reviewed, or that a changed contract is worse. A hash that no longer matches asks for a new review, nothing more. Which auditors a directory accepts is its own list.
