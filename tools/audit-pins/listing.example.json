@@ -1,0 +1,17 @@
+{
+  "registry": {
+    "contract": "CBXKUSLQPVF35FYURR5C42BPYA5UOVDXX2ELKIM2CAJMCI6HXG2BHGZA",
+    "rpc": "https://soroban-testnet.stellar.org",
+    "passphrase": "Test SDF Network ; September 2015",
+    "reader": "G... any funded account, it only simulates"
+  },
+  "auditors": [{ "name": "An audit firm", "project": "<hex project key of the firm's Tansu project>" }],
+  "dapps": [
+    {
+      "name": "Example",
+      "rpc": "https://mainnet.sorobanrpc.com",
+      "passphrase": "Public Global Stellar Network ; September 2015",
+      "contracts": ["C...", { "id": "C...", "listed": "<sha256 of the WASM when the dApp was listed>" }]
+    }
+  ]
+}
