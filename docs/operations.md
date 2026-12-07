@@ -108,14 +108,23 @@ small and monitor the corresponding events.
 A release is built first, checked, and tagged last. The contracts are built from a commit
 in a Stellar CLI container pinned by digest (the `image` of the Makefile), the checks run
 on that build as a Radicle job of the commit, and only a build that passed is tagged and
-published as signed Radicle artifacts. A mainnet WASM is never built by hand outside that
-flow. Anyone can rebuild the tagged commit with the same image on the same architecture
+published as signed Radicle artifacts: the bundle of `release/<tag>/`, with the WASMs,
+the SBOM and the provenance. A mainnet WASM is never built by hand outside that flow.
+The scripts are the `.radicle` submodule (`git submodule update --init`), documented in
+[`.radicle/README.md`](../.radicle/README.md).
+
+Anyone can rebuild the released commit, the `gitCommit` of the bundle's
+`provenance.json`, with the same image on the same architecture
 (`.radicle/release.sh build`), check the files with `rad-artifact verify` and attest
 them; the repository has one delegate today, so there is no second delegate's
-attestation yet.
+attestation yet. The tag itself is in the releasing delegate's namespace: `main` is the
+only canonical reference of the repository, so a clone from the seed has the commit and
+not the tag.
 
-Tags and releases are immutable. The WASM carries SEP-58 build and source metadata
-(`bldimg`, `bldopt`, `source_sha256`); read it with `stellar contract info meta`.
+A release is never built or tagged again: a fix is a new version. The WASM carries
+SEP-58 build and source metadata (`bldimg`, `bldopt`, `source_sha256`) and a SEP-55
+`source_repo`; read them with `stellar contract info meta`. SEP-55 only defines a GitHub
+source, so a verifier that knows only GitHub does not follow the `radicle:` one.
 
 The checks are the tests, clippy, the format and Trivy (critical and high, the tree and
 the SBOM of the bundle). The upgrade test installs the release WASM and the registry
@@ -184,10 +193,11 @@ tag=v4.0.0 wasm=release/v4.0.0/tansu_v4.0.0.wasm network=mainnet
    (`dry=--dry-run` first: it prints the fee, which is high when the registry's own
    entries are archived and the call restores them; the Stellar CLI signs, since the
    registry plugin cannot use a key of the secure store). A version below the current
-   one is refused, so versions are published in order:
+   one is refused, so versions are published in order. `admin=` is the maintainer of
+   the Tansu project on mainnet (see [Addresses](#addresses)):
 
    ```bash
-   make contract_declare_release tag=$tag network=$network admin=<maintainer> sign=--sign-with-lab
+   make contract_declare_release tag=$tag network=$network admin=GD4FXNCYPQWNDWZYZZD4WFYYFTP466IKAKCZOYE5TPFTSSOZDA4QF3ER sign=--sign-with-lab
    make radicle_register wasm=$wasm tag=$tag network=$network
    ```
 
@@ -208,9 +218,13 @@ it, a rollback is a full upgrade to the previous hash, with its timelock.
 
 A new deployment follows these steps:
 
-1. Configure the network and identities with `make prepare network=<network>`.
-2. Deploy the executor with `make executor_deploy network=<network>`.
-3. Download the WASM from the release and deploy it with
+1. Add the network with `make prepare-network network=<network>`. Off mainnet,
+   `make prepare` does it and generates the `grogu` and admin identities, and
+   `make funds` funds them. On mainnet, add the identities by hand
+   (`stellar keys add <name> --secure-store`).
+2. Deploy the executor of the release with
+   `make executor_deploy network=<network> executor_wasm=release/<tag>/tansu-executor_v<version>.wasm`.
+3. Deploy the WASM of the release, `release/<tag>/tansu_v<version>.wasm`, with
    `make contract_deploy network=<network> wasm=<path>`. The constructor takes the
    admin, the native XLM asset contract as collateral and the executor. The deployment
    uses a fixed salt. Hence, deploying again with the same deployer key gives the same
@@ -232,7 +246,8 @@ project over with `update_config`.
 Before a production deployment, the following is verified:
 
 - the WASM hash matches the release artifact and its attestation,
-- another delegate has rebuilt the release and attested its artifacts,
+- another delegate has rebuilt the release and attested its artifacts, once the
+  repository has a second delegate (today it has only one),
 - the admin addresses and the threshold are confirmed out of band,
 - the collateral asset id matches the native asset contract of the target network.
 
@@ -499,7 +514,7 @@ The events emitted by the contract are defined in `contracts/tansu/src/events.rs
 Read them with the RPC `getEvents` method, filtered on the contract id, for example
 `stellar events --network mainnet --id <tansu contract id> --start-ledger <ledger>`.
 
-The following events raise an alert:
+Watch these events:
 
 | Event                                                 | Reason                                                                           |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -514,7 +529,7 @@ The following events raise an alert:
 | `VoteRemoved`                                         | A maintainer removed a vote                                                      |
 | `ProposalVetoed`                                      | A maintainer vetoed a proposal; carries the CID of the reason                    |
 
-The following is also monitored:
+Also worth watching:
 
 - proposals still active after `voting_ends_at` plus the execution delay. Either
   nobody executed them, or execution fails,
@@ -546,15 +561,19 @@ of a Soroban transaction can contain the word `Error` even when it succeeded.
 
 ### Unexplained state change
 
-1. Pause the contract if the extent of the change is unknown.
+1. Pause the contract if the extent of the change is unknown:
+   `make contract_pause network=mainnet`.
 2. Read `get_admins_config` and `get_upgrade_proposal`.
 3. Review the recent transactions authorized by admins.
-4. Unpause once the state is understood and corrected.
+4. Unpause once the state is understood and corrected:
+   `make contract_unpause network=mainnet`.
 
 ### Admin key compromise
 
-1. Pause the contract with another admin key.
-2. Cancel any pending upgrade proposal with `finalize_upgrade(accept: false)`.
+1. Pause the contract with another admin key:
+   `make contract_pause network=mainnet admin=<other-admin>`.
+2. Cancel any pending upgrade proposal with `finalize_upgrade(accept: false)`:
+   `make contract_cancel_upgrade network=mainnet admin=<other-admin>`.
 3. Propose a new admin set with `propose_upgrade`. The compromised key can still
    cancel this proposal during the timelock. In that case, propose it again.
 4. Review every transaction authorized by admins since the suspected compromise.
@@ -563,7 +582,8 @@ of a Soroban transaction can contain the word `Error` even when it succeeded.
 
 Admins cannot edit a project's maintainer list. The available actions are:
 
-1. Pause the contract if the damage is ongoing and significant.
+1. Pause the contract if the damage is ongoing and significant
+   (`make contract_pause network=mainnet`).
 2. Revoke malicious proposals with `revoke_proposal`, which admins can call on any
    project.
 3. Use a remaining maintainer key for `update_config`, `remove_vote` or `set_badges`.
@@ -574,7 +594,7 @@ the name.
 
 ### Faulty deployment or upgrade
 
-1. Pause the contract.
+1. Pause the contract: `make contract_pause network=mainnet`.
 2. Propose an upgrade to the previous WASM and complete the approval flow:
    `make contract_propose_upgrade network=mainnet wasm=<the previous release's WASM>`,
    which uploads nothing again while that code is still on the ledger, then
@@ -588,8 +608,9 @@ the name.
   points `set_nqg_contract` to a correct contract, or clears it to use badges.
 - Collateral asset. It is fixed at deployment. If its transfers fail, `register`,
   `create_proposal` and `execute` fail with `CollateralError`; pause the contract.
-- Executor. If outcome calls fail because of the executor, deploy a new one and call
-  `set_executor`.
+- Executor. If outcome calls fail because of the executor, deploy a new one
+  (`make executor_deploy network=mainnet executor_wasm=<path>`) and point Tansu at it
+  (`make contract_set_executor network=mainnet`).
 - Outcome contract. If an approved proposal's outcome keeps failing, the proposal
   cannot be executed. `veto` closes it and returns the proposer's deposit; `revoke_proposal` closes it and keeps it.
   When the proposer is not at fault, the decision and any off-chain compensation are
@@ -597,8 +618,9 @@ the name.
 
 ## Related documents
 
-- [`CONTRIBUTING.md`](../CONTRIBUTING.md): development, release and deployment
-  procedures
+- [`CONTRIBUTING.md`](../CONTRIBUTING.md): development, and the deployments of the
+  dApp, the website and the upload worker
+- [`.radicle/README.md`](../.radicle/README.md): the CI and release scripts
 - [`tools/evidence/README.md`](../tools/evidence/README.md): publishing evidence
 - `website/docs/developers/`: architecture, governance, membership, evidence and code
   finality
