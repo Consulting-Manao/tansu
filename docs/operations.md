@@ -631,7 +631,9 @@ the name.
 ## Related documents
 
 - [`CONTRIBUTING.md`](../CONTRIBUTING.md): development, and the deployments of the
-  dApp, the website and the upload worker
+  dApp and the website
+- [`dapp/workers/ipfs-delegation/README.md`](../dapp/workers/ipfs-delegation/README.md):
+  the upload worker and its deployment
 - [`.radicle/README.md`](../.radicle/README.md): the CI and release scripts
 - [`tools/evidence/README.md`](../tools/evidence/README.md): publishing evidence
 - `website/docs/developers/`: architecture, governance, membership, evidence and code

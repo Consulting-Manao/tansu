@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pre-push hook: records the commit you push on the Tansu contract, with the
-# Stellar CLI. It records HEAD, and only while TANSU_BRANCH is checked out.
+# Pre-push hook: before a push goes out, records HEAD on the Tansu contract with
+# the Stellar CLI. It does so while TANSU_BRANCH is checked out, whatever is pushed.
 #
 #   TANSU_PROJECT_KEY  the key of the project: the Keccak-256 hash of its name,
 #                      in hexadecimal
@@ -10,7 +10,8 @@
 #   TANSU_BRANCH       main by default
 #
 # The network is the Stellar CLI's: STELLAR_NETWORK, or STELLAR_RPC_URL and
-# STELLAR_NETWORK_PASSPHRASE.
+# STELLAR_NETWORK_PASSPHRASE. Name it: with none the CLI uses testnet, and it has
+# no RPC server of its own for mainnet.
 set -euo pipefail
 
 [ "$(git branch --show-current)" = "${TANSU_BRANCH:-main}" ] || exit 0

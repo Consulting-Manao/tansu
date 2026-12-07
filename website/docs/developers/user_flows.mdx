@@ -103,7 +103,7 @@ sequenceDiagram
 - **Network Failures**: Graceful retry mechanisms with exponential backoff
 - **Name conflicts**: Clear error messages when the project name is already taken
 - **Transaction Failures**: Detailed error parsing from contract responses
-- **IPFS Failures**: Nothing is signed while the upload service is down. An upload that fails after the call landed is tried five times, then the dialog names the transaction and offers **Try the upload again**
+- **IPFS Failures**: A write with files is not signed while the upload service is down. An upload that fails after the call landed is tried five times, then the dialog names the transaction and offers **Try the upload again**
 
 ---
 

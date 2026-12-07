@@ -544,9 +544,9 @@ contract_declare_release:  ## Declare release tag=<vX.Y.Z> on the Tansu project:
 
 # --------- Hook --------- #
 
-# What the pre-push hook does on a push of main. A maintainer of the Tansu project
-# signs, as admin=<identity>.
-pre_push_hook:  ## Record HEAD as the latest commit of the Tansu project, as the pre-push hook does
+# What the pre-push hook does: it records HEAD while main is checked out, and nothing
+# on another branch. A maintainer of the Tansu project signs, as admin=<identity>.
+pre_push_hook:  ## Record HEAD as the latest commit of the Tansu project, as the pre-push hook does on main
 	TANSU_CONTRACT_ID=$(tansu_id) \
 	TANSU_PROJECT_KEY=$(tansu_key) \
 	TANSU_MAINTAINER=$(admin) \

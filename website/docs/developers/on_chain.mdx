@@ -102,7 +102,7 @@ These events can be observed directly from the chain. The dApp can also call the
 
 ## Git Hooks
 
-A pre-push hook records the commit you push: while the branch it follows is checked out, it calls `commit` with the hash of `HEAD` before the push goes out. It is one shell script, [`pre-commit/tansu_pre_push.sh`](https://radicle.network/nodes/radicle.consulting-manao.com/rad:zssaAF91kxuquZmZCV2SiK2FNX6s/tree/pre-commit/tansu_pre_push.sh), which calls the Stellar CLI and is run by [pre-commit](https://pre-commit.com). Copy it into your repository and declare it in your `.pre-commit-config.yaml`:
+A pre-push hook records `HEAD` before a push goes out: while the branch it follows is checked out, every push calls `commit` with that hash, whatever it pushes. It is one shell script, [`pre-commit/tansu_pre_push.sh`](https://radicle.network/nodes/radicle.consulting-manao.com/rad:zssaAF91kxuquZmZCV2SiK2FNX6s/tree/pre-commit/tansu_pre_push.sh), which calls the Stellar CLI and is run by [pre-commit](https://pre-commit.com). Copy it into your repository and declare it in your `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
@@ -111,7 +111,7 @@ repos:
       - id: tansu
         name: Send hash to Soroban contract before push
         language: system
-        entry: pre-commit/tansu_pre_push.sh
+        entry: bash pre-commit/tansu_pre_push.sh
         pass_filenames: false
         always_run: true
         stages:
@@ -129,4 +129,4 @@ The script reads these environment variables:
 - `TANSU_CONTRACT_ID`: the Tansu contract, by default the one on mainnet;
 - `TANSU_BRANCH`: the hook records only while this branch is checked out, by default `main`.
 
-The network is the Stellar CLI's: set `STELLAR_NETWORK` (`mainnet`, `testnet` or a network you added), or `STELLAR_RPC_URL` and `STELLAR_NETWORK_PASSPHRASE`.
+The network is the Stellar CLI's. Name the one of the contract you record on: with none, the CLI uses testnet, while the contract's default is the one on mainnet. Set `STELLAR_NETWORK` (`testnet`, or a network you added with `stellar network add`: the CLI has no RPC server of its own for mainnet), or `STELLAR_RPC_URL` and `STELLAR_NETWORK_PASSPHRASE`.

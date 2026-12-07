@@ -58,7 +58,7 @@ repos:
       - id: tansu
         name: Send hash to Soroban contract before push
         language: system
-        entry: pre-commit/tansu_pre_push.sh
+        entry: bash pre-commit/tansu_pre_push.sh
         pass_filenames: false
         always_run: true
         stages:
