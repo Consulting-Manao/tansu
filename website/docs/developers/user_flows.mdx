@@ -64,13 +64,14 @@ sequenceDiagram
   D->>SC: Check Name Availability
   SC-->>D: Name Status
   U->>D: Submit Registration
-  D->>IPFS: Upload tansu.toml
-  IPFS-->>D: Return CID
+  Note over D: Pack tansu.toml into a CAR, whose root is the CID
   D->>W: Sign register() Transaction
   Note over W,SC: Takes the 5 XLM registration deposit
   W-->>D: Signed Transaction
   D->>SC: Submit Transaction
   SC-->>D: Registration Success
+  D->>IPFS: Upload the CAR with the transaction's hash (upload worker)
+  IPFS-->>D: Pinned
   D->>U: Show Success
 ```
 
@@ -79,7 +80,7 @@ sequenceDiagram
 #### Frontend Components
 
 - **CreateProjectModal**: Multi-step form with validation
-- **ProjectService.registerProject()**: Uploads the project's files and registers it, through the one write path (`TxService.sendTransaction`)
+- **ProjectService.registerProject()**: Registers the project and uploads its files once the call landed, through the one write path (`TxService.sendTransaction`)
 - **Name validation**: Real-time name availability checking via contract
 
 #### Validation Steps
@@ -95,14 +96,14 @@ sequenceDiagram
 - **Name uniqueness**: On-chain check prevents duplicate project names
 - **Input Sanitization**: All user inputs sanitized against XSS
 - **Transaction Simulation**: All contract calls simulated before signing
-- **IPFS Integrity**: CID verification ensures uploaded content matches
+- **IPFS Integrity**: The upload worker pins a file only if a landed Tansu call recorded its CID and the content is exactly that CID's
 
 ### Error Handling
 
 - **Network Failures**: Graceful retry mechanisms with exponential backoff
 - **Name conflicts**: Clear error messages when the project name is already taken
 - **Transaction Failures**: Detailed error parsing from contract responses
-- **IPFS Failures**: Automatic retries with fallback error states
+- **IPFS Failures**: Nothing is signed while the upload service is down. An upload that fails after the call landed is tried five times, then the dialog names the transaction and offers **Try the upload again**
 
 ---
 
@@ -226,12 +227,12 @@ sequenceDiagram
 
   U->>D: Join Community
   U->>D: Fill Profile (Optional)
-  opt Profile Data Provided
-    D->>IPFS: Upload profile.json + image
-    IPFS-->>D: Return CID
-  end
-  D->>SC: Submit add_member() with meta
+  D->>SC: Submit add_member() with meta (the profile's CID, if any)
   SC-->>D: Member Added
+  opt Profile Data Provided
+    D->>IPFS: Upload profile.json + image with the transaction's hash
+    IPFS-->>D: Pinned
+  end
 
   M->>D: Assign Badges
   M->>SC: Submit set_badges() with badge list

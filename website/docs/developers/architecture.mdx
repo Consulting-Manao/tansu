@@ -123,7 +123,7 @@ Tansu uses IPFS for decentralized content storage:
 - **Commit Evidence**: SBOMs, CVE scans and attestation bundles
 - **Content Addressing**: Immutable content hashes for verification
 
-The dApp packs content into a CAR file and sends it, together with the user's signed transaction, to a small delegation worker. The worker verifies the transaction signature and recomputes the CAR's root CID to check it matches, then pins the content on Filebase (optionally mirrored on Pinata). It holds the pinning credentials so the browser never does.
+The dApp packs content into a CAR file, whose root is the CID, and first sends the transaction that records that CID. Once the transaction landed, it sends the CAR with the transaction's hash to a small delegation worker. The worker checks that the transaction succeeded and is a Tansu call that records that CID, checks that the CAR is exactly the content of that CID, then pins it on Filebase (optionally mirrored on Pinata). It holds the pinning credentials so the browser never does. Before it asks the wallet to sign, the dApp asks the worker whether Filebase answers: a write whose files could not be uploaded is not sent.
 
 The dApp reads content through the Filebase gateway. Content under a CID never changes, so a file read once is kept in the browser's IndexedDB with the dApp's other reads, and later visits show it at once. A URL the gateway answers for good (no node provides the CID, or the file is missing) is remembered for 24 hours in `localStorage` (`tansu_ipfs_misses_v1`), so it is not requested on every visit; uploading a CID forgets its entries. Project lists render as soon as the contract answers, and each card fills in once its `tansu.toml` arrives.
 
