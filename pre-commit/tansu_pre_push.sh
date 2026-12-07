@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Pre-push hook: before a push goes out, records HEAD on the Tansu contract with
-# the Stellar CLI. It does so while TANSU_BRANCH is checked out, whatever is pushed.
+# Pre-push hook, which pre-commit runs on a push that sends new commits: records
+# HEAD on the Tansu contract with the Stellar CLI, before the push goes out. It
+# does so while TANSU_BRANCH is checked out, whatever is pushed.
 #
 #   TANSU_PROJECT_KEY  the key of the project: the Keccak-256 hash of its name,
 #                      in hexadecimal

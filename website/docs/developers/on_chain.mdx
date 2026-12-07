@@ -102,7 +102,7 @@ These events can be observed directly from the chain. The dApp can also call the
 
 ## Git Hooks
 
-A pre-push hook records `HEAD` before a push goes out: while the branch it follows is checked out, every push calls `commit` with that hash, whatever it pushes. It is one shell script, [`pre-commit/tansu_pre_push.sh`](https://radicle.network/nodes/radicle.consulting-manao.com/rad:zssaAF91kxuquZmZCV2SiK2FNX6s/tree/pre-commit/tansu_pre_push.sh), which calls the Stellar CLI and is run by [pre-commit](https://pre-commit.com). Copy it into your repository and declare it in your `.pre-commit-config.yaml`:
+A pre-push hook records `HEAD` before a push goes out: while the branch it follows is checked out, a push that sends new commits calls `commit` with that hash, whatever it pushes. It is one shell script, [`pre-commit/tansu_pre_push.sh`](https://radicle.network/nodes/radicle.consulting-manao.com/rad:zssaAF91kxuquZmZCV2SiK2FNX6s/tree/pre-commit/tansu_pre_push.sh), which calls the Stellar CLI and is run by [pre-commit](https://pre-commit.com). Copy it into your repository and declare it in your `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
