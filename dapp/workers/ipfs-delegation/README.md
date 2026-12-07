@@ -80,24 +80,21 @@ kept for 30 seconds.
 
 ## Development
 
-Add your provider tokens to `.dev.vars`:
+A local worker reads its variables from `.dev.vars`. Copy the example, which
+has testnet's, then set `FILEBASE_TOKEN`; the Pinata values count only with
+`ENABLE_PINATA_PINNING=true`:
 
 ```bash
-FILEBASE_TOKEN=<filebase_api_token>
-ENABLE_PINATA_PINNING=false
-PINATA_JWT=<optional_pinata_jwt>
-PINATA_GROUP_ID=<optional_pinata_group_id>
-SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
-NETWORK_PASSPHRASE=Test SDF Network ; September 2015
-TANSU_CONTRACT_ID=CBXKUSLQPVF35FYURR5C42BPYA5UOVDXX2ELKIM2CAJMCI6HXG2BHGZA
+cp .dev.vars.example .dev.vars
 ```
 
 `NETWORK_PASSPHRASE`, `TANSU_CONTRACT_ID`, `SOROBAN_RPC_URL` and
 `MAX_CAR_BYTES` (bytes, 10 MB) are plain variables, not secrets:
-`wrangler.toml` sets them per environment, the contract ids from
+`wrangler.toml` sets them for each deployed environment, the contract ids from
 `deployments/tansu-*`. All are required: without `SOROBAN_RPC_URL` no upload
-can be checked. `wrangler.toml` also binds the `UPLOAD_QUOTA` Durable Object and
-the `RATE_LIMIT` rate limiter, per environment (the first deploy runs the
+can be checked, and without `MAX_CAR_BYTES` no body is too large.
+`wrangler.toml` also binds the `UPLOAD_QUOTA` Durable Object and the
+`RATE_LIMIT` rate limiter, per environment (the first deploy runs the
 migration).
 
 ### Start the Worker
@@ -117,13 +114,12 @@ cd dapp/workers/ipfs-delegation
 bun run test
 ```
 
-An upload, in another terminal while the worker runs, or against deployed
-environments (see next section):
+An upload, in another terminal while the worker runs, or against the deployed
+testnet worker (see next section):
 
 ```bash
-bun run test:upload
-ENV=DEV bun run test:upload  # Use testnet environment
-ENV=PROD bun run test:upload # Use production environment
+bun run test:upload          # the local worker
+ENV=DEV bun run test:upload  # the testnet worker
 ```
 
 The upload script generates a CAR, sends a Tansu call recording its CID from a
@@ -131,7 +127,9 @@ new friendbot-funded testnet account, or the one in `TEST_SIGNER_SECRET`, waits
 for it to land, and sends the same JSON payload the dapp sends. It counts
 against that account's quota. A successful local test confirms
 the blocking Filebase upload path. When Pinata pinning is enabled, that step
-runs asynchronously after the response is returned.
+runs asynchronously after the response is returned. The production worker
+checks mainnet, where that testnet call does not exist: `ENV=PROD` only changes
+the address the script sends to, and the upload is refused.
 
 ## Deployment
 
