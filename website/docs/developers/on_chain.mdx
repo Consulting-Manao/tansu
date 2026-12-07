@@ -102,8 +102,33 @@ These events can be observed directly from the chain. The dApp can also call the
 
 ## Git Hooks
 
-A pre-push hook is available to ensure commits are recorded on-chain before pushing:
+A pre-push hook records the commit you push: on the branch it follows, it calls `commit` with the hash of `HEAD` before the push goes out. It is one Python script, [`pre-commit/tansu_pre_push.py`](https://radicle.network/nodes/radicle.consulting-manao.com/rad:zssaAF91kxuquZmZCV2SiK2FNX6s/tree/pre-commit/tansu_pre_push.py), run by [pre-commit](https://pre-commit.com). Copy it into your repository and declare it in your `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: tansu
+        name: Send hash to Soroban contract before push
+        language: python
+        additional_dependencies:
+          - soroban
+        entry: python pre-commit/tansu_pre_push.py
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+        stages:
+          - pre-push
+```
 
 ```bash
 pre-commit install -t pre-push
 ```
+
+The script reads three environment variables:
+
+- `TANSU_PROJECT_KEY`: the key of your project, the Keccak-256 hash of its name, in hexadecimal (required);
+- `TANSU_CONTRACT_ID`: the Tansu contract, by default the one on mainnet;
+- `TANSU_BRANCH`: the branch whose pushes are recorded, by default `main`.
+
+The maintainer who signs and the network come from the [`soroban`](https://pypi.org/project/soroban/) Python package: `secret_key` in `identity.toml` (or `SECRET_KEY` in the environment), and `rpc_url` and `network_passphrase` in `network.toml` (or `RPC_URL` and `NETWORK_PASSPHRASE`). The package uses testnet unless told otherwise: name the network of the contract you record on. Keep `identity.toml` out of the repository.
