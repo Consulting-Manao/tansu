@@ -20,5 +20,5 @@ for file in terms-of-service privacy-policy impressum; do
     diff legal/$file.md website/static/legal/$file.md
 done
 (cd dapp && bun run test:unit && bun run build)
-(cd website && bun run build)
-(cd dapp/workers/ipfs-delegation && bunx tsc --noEmit -p tsconfig.json && bun run test)
+(cd website && bun run typecheck && bun run build)
+(cd dapp/workers/ipfs-delegation && bunx tsc && bun run test)

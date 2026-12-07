@@ -68,7 +68,7 @@ your last commit. A first run needs the dApp's dependencies and Playwright's bro
 The linters are the pre-commit hooks of `.pre-commit-config.yaml`. `tools/lint.sh`,
 the second half of `make ci`, runs every hook on all files and checks that the website's
 copy of the legal texts matches `legal/`, then runs the dApp's unit tests and build, the
-website's build, and the upload worker's types and tests.
+website's types and build, and the upload worker's types and tests.
 
 `make ci` needs Rust with clippy, rustfmt and the `wasm32v1-none` target, the Stellar
 CLI, Trivy, pre-commit and Bun; `make radicle_ci` also needs `rad` and `rad-job`

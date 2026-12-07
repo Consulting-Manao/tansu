@@ -53,12 +53,6 @@ repos:
         files: ^website/
         pass_filenames: false
         entry: bash -c "cd website && bun run formatter"
-      - id: website-lint
-        name: website lint
-        language: system
-        files: ^website/
-        pass_filenames: false
-        entry: bash -c "cd website && bun linter"
 
       # our custom action
       - id: tansu
