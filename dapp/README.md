@@ -107,8 +107,8 @@ The dapp fetches repository metadata directly from provider APIs in the browser.
 ## Testing
 
 ```bash
-bun run lint        # prettier, eslint, knip (unused code), the contract error mapping and the design tokens
-bun run check       # astro check (TypeScript)
+bun run lint        # prettier, eslint, knip (unused code) and the design tokens
+bun run check       # astro check (TypeScript, and a message for every contract error of the bindings)
 bun run test:unit   # Vitest: tests/unit/**/*.test.ts
 make -C .. e2e      # Playwright flows (tests/*.spec.ts) on a local network
 bun run test        # the same, once make e2e_network deployed

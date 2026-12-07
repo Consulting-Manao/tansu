@@ -1,6 +1,6 @@
 # Audits: current state
 
-Last updated: 2026-12-04 (N-05 is fixed on `main` only; the unpinned action of N-06 is accepted). Last round: 2026-11-10 (contracts and worker). This page is the entry point: what has been assessed, what is open, where the reports are. Update it whenever an item is fixed or accepted, or a round is added.
+Last updated: 2026-12-07 (N-05 is fixed on `main` only; the unpinned action of N-06 is accepted). Last round: 2026-11-10 (contracts and worker). This page is the entry point: what has been assessed, what is open, where the reports are. Update it whenever an item is fixed or accepted, or a round is added.
 
 ## Where things stand
 

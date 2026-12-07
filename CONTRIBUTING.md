@@ -100,7 +100,8 @@ Then you can create a patch on _radicle_. From here, the fun begins.
 Your request will only be considered for integration if in a **finished** state:
 
 1. Have tests regarding the changes,
-2. Pass `make ci`: the linters and all the tests, current and new ones,
+2. Pass `make ci` (the linters, the contract tests, the unit tests and the builds)
+   and, for a change to the dApp, its journeys (`make e2e`),
 3. Have the respective documentation.
 
 #### Writing the commit message
@@ -122,9 +123,9 @@ what not to do; the reader has to go look for context elsewhere.
 
 ## Deployment and release operations
 
-This section is the reference for the deployments of the dApp, the website and the
-upload worker: keep their steps up to date here first. Contract releases and upgrades
-are in the operations runbook, [`docs/operations.md`](docs/operations.md).
+This section is the reference for the deployments of the dApp and the website: keep
+their steps up to date here first. The upload worker's are in its README, and contract
+releases and upgrades in the operations runbook, [`docs/operations.md`](docs/operations.md).
 
 ### dApp (`dapp/`) deployment via Netlify
 

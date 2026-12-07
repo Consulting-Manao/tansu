@@ -111,7 +111,16 @@ on that build as a Radicle job of the commit, and only a build that passed is ta
 published as signed Radicle artifacts: the bundle of `release/<tag>/`, with the WASMs,
 the SBOM and the provenance. A mainnet WASM is never built by hand outside that flow.
 The scripts are the `.radicle` submodule (`git submodule update --init`), documented in
-[`.radicle/README.md`](../.radicle/README.md).
+[`.radicle/README.md`](../.radicle/README.md). On top of what `make radicle_ci` needs, a
+release needs a container engine, `jq`, `rad-artifact` with its seeder
+(`cargo install radicle-artifact radicle-artifact-node --locked`) and, to publish on the
+Stellar Registry, the `stellar registry` plugin
+(`cargo install --locked stellar-registry-cli`).
+
+The files of a release stay in `release/<tag>/` on the machine that built them; git
+ignores the folder. Elsewhere they come from Radicle, by the commit of the release (its
+tag is not a canonical reference, see below): `rad-artifact show <commit>` lists them
+with their CIDs, and `rad-artifact download <commit> --cid <cid> -o <file>` writes one.
 
 Anyone can rebuild the released commit, the `gitCommit` of the bundle's
 `provenance.json`, with the same image on the same architecture
@@ -189,12 +198,13 @@ tag=v4.0.0 wasm=release/v4.0.0/tansu_v4.0.0.wasm network=mainnet
    `https://ipfs.tansu.dev/health` and the dApp, then `make contract_unpause network=$network`.
 6. **Declare.** The maintainer of the Tansu project records the commit, and the provenance
    and the SBOM as evidence (`FILEBASE_TOKEN` in the environment; `sign=--sign-with-lab` for a wallet),
-   and the author of the name publishes the hash of the WASM on the Stellar Registry
-   (`dry=--dry-run` first: it prints the fee, which is high when the registry's own
-   entries are archived and the call restores them; the Stellar CLI signs, since the
-   registry plugin cannot use a key of the secure store). A version below the current
-   one is refused, so versions are published in order. `admin=` is the maintainer of
-   the Tansu project on mainnet (see [Addresses](#addresses)):
+   and the author of the name publishes the hash of Tansu's WASM on the Stellar Registry,
+   as `tansu` (`dry=--dry-run` first: it prints the fee, which is high when the registry's
+   own entries are archived and the call restores them; the Stellar CLI signs, since the
+   registry plugin cannot use a key of the secure store). The executor is not published
+   there. A version below the current one is refused, so versions are published in
+   order. `admin=` is the maintainer of the Tansu project on mainnet (see
+   [Addresses](#addresses)):
 
    ```bash
    make contract_declare_release tag=$tag network=$network admin=GD4FXNCYPQWNDWZYZZD4WFYYFTP466IKAKCZOYE5TPFTSSOZDA4QF3ER sign=--sign-with-lab
@@ -224,6 +234,8 @@ A new deployment follows these steps:
    (`stellar keys add <name> --secure-store`).
 2. Deploy the executor of the release with
    `make executor_deploy network=<network> executor_wasm=release/<tag>/tansu-executor_v<version>.wasm`.
+   [Release and verification](#release-and-verification) says where the files of a
+   release are.
 3. Deploy the WASM of the release, `release/<tag>/tansu_v<version>.wasm`, with
    `make contract_deploy network=<network> wasm=<path>`. The constructor takes the
    admin, the native XLM asset contract as collateral and the executor. The deployment
