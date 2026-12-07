@@ -544,10 +544,14 @@ contract_declare_release:  ## Declare release tag=<vX.Y.Z> on the Tansu project:
 
 # --------- Hook --------- #
 
-pre_push_hook:
+# What the pre-push hook does on a push of main. A maintainer of the Tansu project
+# signs, as admin=<identity>.
+pre_push_hook:  ## Record HEAD as the latest commit of the Tansu project, as the pre-push hook does
 	TANSU_CONTRACT_ID=$(tansu_id) \
 	TANSU_PROJECT_KEY=$(tansu_key) \
-	uv run --with soroban pre-commit/tansu_pre_push.py
+	TANSU_MAINTAINER=$(admin) \
+	STELLAR_NETWORK=$(network) \
+	pre-commit/tansu_pre_push.sh
 
 # --------- NQG --------- #
 

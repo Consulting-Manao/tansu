@@ -102,7 +102,7 @@ These events can be observed directly from the chain. The dApp can also call the
 
 ## Git Hooks
 
-A pre-push hook records the commit you push: on the branch it follows, it calls `commit` with the hash of `HEAD` before the push goes out. It is one Python script, [`pre-commit/tansu_pre_push.py`](https://radicle.network/nodes/radicle.consulting-manao.com/rad:zssaAF91kxuquZmZCV2SiK2FNX6s/tree/pre-commit/tansu_pre_push.py), run by [pre-commit](https://pre-commit.com). Copy it into your repository and declare it in your `.pre-commit-config.yaml`:
+A pre-push hook records the commit you push: while the branch it follows is checked out, it calls `commit` with the hash of `HEAD` before the push goes out. It is one shell script, `tansu_pre_push.sh` in the [`pre-commit/`](https://radicle.network/nodes/radicle.consulting-manao.com/rad:zssaAF91kxuquZmZCV2SiK2FNX6s/tree/pre-commit) folder of the Tansu repository, which calls the Stellar CLI and is run by [pre-commit](https://pre-commit.com). Copy it into your repository and declare it in your `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
@@ -110,13 +110,10 @@ repos:
     hooks:
       - id: tansu
         name: Send hash to Soroban contract before push
-        language: python
-        additional_dependencies:
-          - soroban
-        entry: python pre-commit/tansu_pre_push.py
+        language: system
+        entry: pre-commit/tansu_pre_push.sh
         pass_filenames: false
         always_run: true
-        require_serial: true
         stages:
           - pre-push
 ```
@@ -125,10 +122,11 @@ repos:
 pre-commit install -t pre-push
 ```
 
-The script reads three environment variables:
+The script reads these environment variables:
 
 - `TANSU_PROJECT_KEY`: the key of your project, the Keccak-256 hash of its name, in hexadecimal (required);
+- `TANSU_MAINTAINER`: a maintainer of the project, as an identity of the Stellar CLI (`stellar keys`), who signs the call (required);
 - `TANSU_CONTRACT_ID`: the Tansu contract, by default the one on mainnet;
-- `TANSU_BRANCH`: the branch whose pushes are recorded, by default `main`.
+- `TANSU_BRANCH`: the hook records only while this branch is checked out, by default `main`.
 
-The maintainer who signs and the network come from the [`soroban`](https://pypi.org/project/soroban/) Python package: `secret_key` in `identity.toml` (or `SECRET_KEY` in the environment), and `rpc_url` and `network_passphrase` in `network.toml` (or `RPC_URL` and `NETWORK_PASSPHRASE`). The package uses testnet unless told otherwise: name the network of the contract you record on. Keep `identity.toml` out of the repository.
+The network is the Stellar CLI's: set `STELLAR_NETWORK` (`mainnet`, `testnet` or a network you added), or `STELLAR_RPC_URL` and `STELLAR_NETWORK_PASSPHRASE`.

@@ -57,12 +57,9 @@ repos:
       # our custom action
       - id: tansu
         name: Send hash to Soroban contract before push
-        language: python
-        additional_dependencies:
-          - soroban
-        entry: python pre-commit/tansu_pre_push.py
+        language: system
+        entry: pre-commit/tansu_pre_push.sh
         pass_filenames: false
         always_run: true
-        require_serial: true
         stages:
           - pre-push
