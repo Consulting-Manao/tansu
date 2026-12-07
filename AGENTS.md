@@ -58,13 +58,13 @@ bun run test               # the same journeys once make e2e_network deployed (t
 bunx playwright test tests/governance.spec.ts   # single e2e file
 bun run test:unit          # vitest, includes tests/unit/**/*.test.ts
 bunx vitest run tests/unit/utils/contractErrors.test.ts # single unit test
-bun run lint               # prettier -c + eslint + knip (unused files, exports, deps) + validate-contract-errors + check-tokens
+bun run lint               # prettier -c + eslint + knip (unused files, exports, deps) + check-tokens
 bun run format
 bun run check              # astro check
 bun run art                # regenerate the hero and band art (scripts/history-art.py, Python 3)
 ```
 
-Vitest resolves path aliases `@service`, `types`, `utils`, `contracts`, `schemas`, `components` to `src/*`, and reads `.env.example` rather than your local `.env`. TypeScript stays on 6.0 (typescript-eslint and `astro check` do not support newer versions yet). `bun scripts/validate-contract-errors.js` keeps the dApp's contract-error mapping in sync with the Rust contract errors — run it (it's part of `lint`) after touching `contracts/tansu/src/errors.rs`.
+Vitest resolves path aliases `@service`, `types`, `utils`, `contracts`, `schemas`, `components` to `src/*`, and reads `.env.example` rather than your local `.env`. TypeScript stays on 6.0 (typescript-eslint and `astro check` do not support newer versions yet). The dApp's contract-error messages (`src/constants/contractErrorMessages.ts`) are typed by the bindings' `ContractErrors`: after touching `contracts/tansu/src/errors.rs`, run `make contract_bindings`, and `bun run check` fails until the map has a message for every code and for no other.
 
 ### Linting / pre-commit
 
@@ -89,7 +89,7 @@ One `Tansu` contract implementing four traits, one file per domain (all wired in
 - `VersioningTrait` (`contract_versioning.rs`) — project registration (requires a 5 XLM collateral via the native-asset SAC), commit hash tracking, evidence records (SBOM/CVE artifacts as IPFS CIDs)
 - `DaoTrait` (`contract_dao.rs`) — proposals with public or anonymous voting; anonymous votes use BLS12-381 commitments (`build_commitments_from_votes`, `proof`), tallies revealed at `execute` time; optional `outcome_contracts` invoked on execution. `execute` runs after `voting_ends_at` plus the execute delay, or earlier once the project's attestation threshold of its current maintainers hold a ballot on the proposal (counted in `execute`, nothing stored; no wait after that quorum). Any maintainer can `veto` an active proposal (during the vote and the execute delay): it only rejects, setting `Vetoed` and nothing else, so it runs no outcome, repays the deposit and cannot be undone; who vetoed, the reason's CID and when stay in a persistent `Veto` entry (`get_veto`); `revoke_proposal` stays for spam (it deletes, the deposit is forfeited). Ballots are temporary entries that live until 14 days after the normal execution time, `voting_ends_at` plus the execute delay (`BALLOT_GRACE`); voters, tallies and proposals stay persistent, and `execute` checks the persistent aggregate. `vote` takes the CID of the voter's comment as an optional last argument, kept in a `VoteComment` temporary entry with the ballot's lifetime (`get_vote_comment`; `remove_vote` deletes it). `MigrationTrait` (`contract_migration.rs`) is kept empty between upgrades that need a data migration
 
-Cross-contract references (`ContractRef` in `types.rs`) carry an optional WASM hash validated against on-chain data before invocation (`validate_contract` in `lib.rs`). Maintainer authorization goes through `auth_maintainers` in `lib.rs`. Errors are a single `ContractErrors` enum in `errors.rs` (mirrored in the dApp — see validate-contract-errors above). Tests are integration-style in `src/tests/`; the SDK writes their snapshots to `test_snapshots/`, which git ignores.
+Cross-contract references (`ContractRef` in `types.rs`) carry an optional WASM hash validated against on-chain data before invocation (`validate_contract` in `lib.rs`). Maintainer authorization goes through `auth_maintainers` in `lib.rs`. Errors are a single `ContractErrors` enum in `errors.rs` (the dApp's messages follow it through the bindings — see `bun run check` above). Tests are integration-style in `src/tests/`; the SDK writes their snapshots to `test_snapshots/`, which git ignores.
 
 ### dApp (`dapp/`)
 

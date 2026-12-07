@@ -1,15 +1,6 @@
-// Contract error messages that mirror the bindings but provide user-friendly descriptions
-//
-// ⚠️  IMPORTANT: When bindings are updated, this file MUST be updated to match!
-//
-// VALIDATION:
-// - This file is automatically validated during linting: `bun run lint`
-// - Run validation manually: `bun run validate-errors`
-// - Pre-commit hooks will catch mismatches before commits
-// - CI/CD will fail if validation fails
-//
-// To validate the mapping is correct, call validateContractErrorMapping() during development.
-// This will catch any mismatches between bindings and constants.
+import type { ContractErrors } from "../../packages/tansu";
+
+// The message the dApp shows for each error code of the contract. `bun run check` fails when a code of the bindings is missing here, or when a code here is not in the bindings.
 export const contractErrorMessages = {
   // Generic (0-99)
   0: "An unexpected error has occurred.",
@@ -72,4 +63,4 @@ export const contractErrorMessages = {
 
   // Git Identity (700-799)
   700: "Invalid Git identity. The signature could not be verified against the provided Git public key.",
-};
+} satisfies Record<keyof typeof ContractErrors, string>;
