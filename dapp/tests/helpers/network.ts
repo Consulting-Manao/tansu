@@ -19,7 +19,7 @@ import {
   type Vote,
 } from "../../packages/tansu/src/index.ts";
 import { packFilesToCar } from "../../src/utils/ipfsFunctions.ts";
-import { deriveProjectKey } from "../../src/utils/projectKey.ts";
+import { deriveProjectKey as projectKey } from "../../src/utils/projectKey.ts";
 import { writeTansuToml } from "../../src/utils/tansuToml.ts";
 import { ProjectType } from "../../src/types/projectConfig.ts";
 import { E2E_ENV, E2E_IPFS_URL } from "./env";
@@ -107,8 +107,6 @@ function tansu(keypair?: Keypair): Client {
     }),
   });
 }
-
-const projectKey = deriveProjectKey;
 
 /** Files packed for a call. */
 type Pack = Awaited<ReturnType<typeof packFilesToCar>>;
@@ -409,8 +407,6 @@ export const read = {
     (await tansu().get_member({ member_address: address })).result,
   badges: async (name: string) =>
     (await tansu().get_badges({ key: projectKey(name) })).result,
-  commit: async (name: string) =>
-    (await tansu().get_commit({ project_key: projectKey(name) })).result,
   anonymousConfig: async (name: string) =>
     (
       await tansu().get_anonymous_voting_config({

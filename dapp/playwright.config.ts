@@ -48,11 +48,6 @@ export default defineConfig({
     {
       command: "bun run build && bun tests/helpers/serve.ts",
       env: {
-        ...(Object.fromEntries(
-          Object.entries(process.env).filter(
-            ([, value]) => value !== undefined,
-          ),
-        ) as Record<string, string>),
         ...E2E_ENV,
         // As on Netlify, whose adapter stamps the deploy's ID into the imports.
         DEPLOY_ID: "e2e-1",

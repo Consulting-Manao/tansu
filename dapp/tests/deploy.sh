@@ -15,9 +15,8 @@ read -r SECRET ADMIN < <(bun -e 'import { Keypair } from "@stellar/stellar-sdk";
 curl -sf --retry 60 --retry-all-errors --retry-delay 2 "$HOST/friendbot?addr=$ADMIN" >/dev/null
 N=(--rpc-url "$HOST/rpc" --network-passphrase "$PASSPHRASE" --source-account "$SECRET")
 
-# The native asset's contract, the collateral: deployed once per network.
-stellar contract asset deploy --asset native "${N[@]}" 2>/dev/null || true
-XLM=$(stellar contract id asset --asset native --rpc-url "$HOST/rpc" --network-passphrase "$PASSPHRASE")
+# The native asset's contract, the collateral: a new network does not have it yet.
+XLM=$(stellar contract asset deploy --asset native "${N[@]}")
 EXECUTOR=$(stellar contract deploy --wasm $WASM/tansu_executor.wasm "${N[@]}")
 # The network applies the testnet limits a few ledgers after friendbot answers; until
 # then, Tansu's deploy exceeds the default ones. A minute at most.
