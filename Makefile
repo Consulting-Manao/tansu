@@ -1,5 +1,14 @@
-.PHONY: help install prepare rust-lint clean testnet_reset contract_build contract_test e2e e2e_network contract_deploy contract_help pre_push_hook
-.PHONY: ci radicle_ci radicle_e2e radicle_release_candidate radicle_release radicle_register
+# Every target is a command, except target/stellar-registry.wasm.
+.PHONY: help prepare-network no_mainnet_keys prepare funds rust-lint clean \
+	contract_build contract_test e2e e2e_network contract_bindings \
+	executor_deploy contract_deploy contract_unpause contract_pause contract_cancel_upgrade \
+	contract_propose_upgrade contract_approve_upgrade contract_finalize_upgrade contract_extend \
+	contract_get_upgrade_proposal dapp_ipfs_upload dapp_ipfs deps_update \
+	ci radicle_ci radicle_e2e radicle_release_candidate radicle_release radicle_register \
+	contract_set_executor contract_set_nqg_contract testnet_reset \
+	contract_help contract_version contract_register contract_commit contract_get_commit \
+	contract_get_max_weight contract_set_evidence contract_get_evidence \
+	contract_declare_release pre_push_hook nqg
 .DEFAULT_GOAL := help
 SHELL:=/bin/bash
 
@@ -78,17 +87,7 @@ help:   ## show this help
 	@echo "Possible commands are:"
 	@grep -h "##" $(MAKEFILE_LIST) | grep -v grep | sed -e 's/\(.*\):.*##\(.*\)/    \1: \2/'
 
-install:  ## install Rust and Soroban-CLI
-	# uv for the pre-push hook
-	curl -LsSf https://astral.sh/uv/install.sh | sh && \
-	uv tool install pre-commit --with pre-commit-uv && \
-	# install Rust
-	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh && \
-	# install Soroban and config
-	rustup target add wasm32v1-none && \
-	cargo install --locked stellar-cli stellar-registry-cli
-
-prepare-network:  ## Setup network
+prepare-network:  ## Add the network to the Stellar CLI, with its RPC server
 ifeq ($(network),testnet)
 	stellar network add testnet \
 		--rpc-url https://soroban-testnet.stellar.org:443 \
@@ -97,10 +96,6 @@ else ifeq ($(network),mainnet)
 	stellar network add mainnet \
 		--rpc-url https://rpc.lightsail.network/ \
 		--network-passphrase "Public Global Stellar Network ; September 2015"
-else
-	stellar network add testnet-local \
-		--rpc-url http://localhost:8000/soroban/rpc \
-		--network-passphrase "Standalone Network ; February 2017"
 endif
 
 # `prepare` and `funds` create plaintext identity files: never for mainnet, whose
@@ -110,7 +105,7 @@ no_mainnet_keys:
 	$(if $(filter mainnet,$(network)),$(error Refusing network=mainnet: this would create a plaintext admin key. Add mainnet identities by hand with `stellar keys add <name> --secure-store`))
 
 # `grogu` is the default throwaway testnet identity, shared by every non-mainnet network.
-prepare: no_mainnet_keys prepare-network  ## Setup network and generate addresses and add funds (never mainnet)
+prepare: no_mainnet_keys prepare-network  ## Add the network and generate the grogu and admin identities (never mainnet)
 	stellar keys generate grogu --network $(network) && \
 	stellar keys generate $(admin) --network $(network)
 
@@ -118,11 +113,11 @@ funds: no_mainnet_keys  ## Fund the grogu and admin identities (never mainnet)
 	stellar keys fund grogu --network $(network) && \
 	stellar keys fund $(admin) --network $(network)
 
-rust-lint:
+rust-lint:  ## Lint the contracts with clippy and format them
 	cargo clippy --all-targets --all-features -- -Dwarnings
 	cargo fmt -- --emit files
 
-clean:
+clean:  ## Delete the Rust build output (target/)
 	cargo clean
 
 # --------- CONTRACT BUILD/TEST/DEPLOY --------- #
@@ -132,7 +127,7 @@ contract_build:  ## Build the contracts; Tansu first, as registry-tansu-manager 
 	stellar contract build --optimize
 	@ls -l target/wasm32v1-none/release/*.wasm
 
-contract_test:
+contract_test:  ## Test the contracts
 	cargo test
 
 # --------- dApp E2E --------- #
@@ -316,7 +311,6 @@ cargo_files = Cargo.lock Cargo.toml $(wildcard contracts/*/Cargo.toml)
 bun_files = dapp/packages/tansu/package.json $(foreach dir,dapp website dapp/workers/ipfs-delegation,$(dir)/package.json $(dir)/bun.lock)
 
 # cargo-edit raises the requirements, majors included.
-.PHONY: deps_update
 deps_update:  ## Update Cargo and Bun dependencies to their latest releases, in containers (engine=)
 	$(in_container) $(rust_image) sh -c 'mkdir /tmp/src && cd /tmp/src && tar -x && \
 		export CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE="$(cooldown) days" && \
@@ -347,8 +341,6 @@ ci: contract_build  ## Build, test, lint and scan the working tree (contracts, d
 # --------- Radicle --------- #
 
 # .radicle is the radicle-ci-cd submodule: git submodule update --init
-radicle_push:
-	git push rad main
 
 # make ci as a Radicle job of HEAD (`rad-job show $(git rev-parse HEAD)` lists its runs); the
 # log goes to the rad-ci branch. A CI host runs it on every push.
@@ -415,13 +407,13 @@ contract_set_nqg_contract:  ## As maintainer of project_key=<hex>, weigh its vot
 # --------- Testnet --------- #
 
 testnet_reset:  ## Playbook for testnet reset
-	make funds && \
-	make contract_bindings && \
-	make executor_deploy && \
-	make contract_deploy && \
-	make contract_unpause && \
-	make contract_register && \
-	make contract_commit
+	$(MAKE) funds && \
+	$(MAKE) contract_bindings && \
+	$(MAKE) executor_deploy && \
+	$(MAKE) contract_deploy && \
+	$(MAKE) contract_unpause && \
+	$(MAKE) contract_register && \
+	$(MAKE) contract_commit
 
 # --------- CONTRACT USAGE EXAMPLES --------- #
 
