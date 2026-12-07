@@ -1,3 +1,8 @@
+# Every action is pinned by hash, except the PG Atlas one: it changes often and is
+# taken at its branch on purpose (Audits/README.md, N-06).
 rules:
   unpinned-uses:
-    disable: true
+    config:
+      policies:
+        SCF-Public-Goods-Maintenance/pg-atlas-sbom-action: ref-pin
+        "*": hash-pin
