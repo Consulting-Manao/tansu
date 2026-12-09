@@ -51,7 +51,7 @@ The `main` branch always passes the CI, and its code works.
 The CI runs on Radicle. `make ci` checks the working tree. It builds, tests and lints the
 contracts and scans the dependencies, then `tools/lint.sh` checks the rest.
 `make radicle_ci` runs the same check as a Radicle job of the last commit, so commit
-first. `rad-job show "$(git rev-parse HEAD)"` lists the runs. Their logs are on the
+and push first. `rad-job show "$(git rev-parse HEAD)"` lists the runs. Their logs are on the
 `rad-ci` branch of the node that ran them.
 
 The CI node runs `make radicle_ci` on each push of a delegate to `main`. Follow it
