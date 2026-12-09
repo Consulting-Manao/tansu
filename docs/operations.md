@@ -106,41 +106,42 @@ small and monitor the corresponding events.
 ## Release and verification
 
 A release is built first, checked, and tagged last. The contracts are built from a commit
-in a Stellar CLI container pinned by digest (the `image` of the Makefile), the checks run
-on that build as a Radicle job of the commit, and only a build that passed is tagged and
-published as signed Radicle artifacts: the bundle of `release/<tag>/`, with the WASMs,
-the SBOM and the provenance. A mainnet WASM is never built by hand outside that flow.
+in a Stellar CLI container pinned by digest, the `image` of the Makefile. The checks run
+on that build as a Radicle job of the commit. Only a build that passed is tagged and
+published as signed Radicle artifacts. This bundle is `release/<tag>/`, with the WASMs,
+the SBOM and the provenance. A mainnet WASM is never built by hand outside this flow.
+
 The scripts are the `.radicle` submodule (`git submodule update --init`), documented in
 [`.radicle/README.md`](../.radicle/README.md). On top of what `make radicle_ci` needs, a
-release needs a container engine, `jq`, `rad-artifact` with its seeder
-(`cargo install radicle-artifact radicle-artifact-node --locked`) and, to publish on the
-Stellar Registry, the `stellar registry` plugin
+release needs a container engine, `jq`, and `rad-artifact` with its seeder
+(`cargo install radicle-artifact radicle-artifact-node --locked`). Publishing on the
+Stellar Registry also needs the `stellar registry` plugin
 (`cargo install --locked stellar-registry-cli`).
 
-The files of a release stay in `release/<tag>/` on the machine that built them; git
-ignores the folder. Elsewhere they come from Radicle, by the commit of the release (its
-tag is not a canonical reference, see below): `rad-artifact show <commit>` lists them
+The files of a release stay in `release/<tag>/` on the machine that built them, and git
+ignores the folder. Elsewhere, they come from Radicle by the commit of the release, since
+its tag is not a canonical reference (see below). `rad-artifact show <commit>` lists them
 with their CIDs, and `rad-artifact download <commit> --cid <cid> -o <file>` writes one.
 
-Anyone can rebuild the released commit, the `gitCommit` of the bundle's
-`provenance.json`, with the same image on the same architecture
-(`.radicle/release.sh build`), check the files with `rad-artifact verify` and attest
-them; the repository has one delegate today, so there is no second delegate's
-attestation yet. The tag itself is in the releasing delegate's namespace: `main` is the
-only canonical reference of the repository, so a clone from the seed has the commit and
-not the tag.
+Anyone can rebuild the released commit with the same image on the same architecture
+(`.radicle/release.sh build`). This commit is the `gitCommit` of the bundle's
+`provenance.json`. Then `rad-artifact verify` checks the files, and the rebuilder can
+attest them. The repository has one delegate today, so there is no second delegate's
+attestation yet. The tag itself is in the namespace of the delegate who released.
+`main` is the only canonical reference of the repository, so a clone from the seed has
+the commit but not the tag.
 
-A release is never built or tagged again: a fix is a new version. The WASM carries
-SEP-58 build and source metadata (`bldimg`, `bldopt`, `source_sha256`) and a SEP-55
-`source_repo`; read them with `stellar contract info meta`. SEP-55 only defines a GitHub
+A release is never built or tagged again, and a fix is a new version. The WASM carries
+the SEP-58 build and source metadata (`bldimg`, `bldopt`, `source_sha256`) and a SEP-55
+`source_repo`, which `stellar contract info meta` reads. SEP-55 only defines a GitHub
 source, so a verifier that knows only GitHub does not follow the `radicle:` one.
 
-The checks are the tests, clippy, the format and Trivy (critical and high, the tree and
-the SBOM of the bundle). The upgrade test installs the release WASM and the registry
-manager's tests run it; the other tests run the same commit natively. What only a
-deployed contract shows, the dApp journeys, `make e2e` checks: it builds them natively
-and deploys them on a local network. `make radicle_e2e` runs it as a Radicle job; it is
-not part of `make radicle_ci`.
+The checks are the tests, clippy, the format and Trivy, for critical and high findings
+in the tree and in the SBOM of the bundle. The upgrade test installs the release WASM,
+and the tests of the registry manager run it. The other tests run the same commit
+natively. The dApp journeys of `make e2e` check what only a deployed contract shows.
+They build the contracts natively and deploy them on a local network.
+`make radicle_e2e` runs them as a Radicle job, apart from `make radicle_ci`.
 
 ### Release run sheet
 
@@ -152,24 +153,24 @@ written; `admin` and `uploader` default to `tansu-admin-<network>`:
 tag=v4.0.0 wasm=release/v4.0.0/tansu_v4.0.0.wasm network=mainnet
 ```
 
-1. **Candidate.** Commit what must go in (the build is the commit, the checks run in the
-   working tree). The command pushes `main` to Radicle, builds both contracts into
-   `release/<tag>/` and checks that build, as one Radicle job; nothing is tagged. The
-   build runs in Docker with 4 GiB (`engine=apple-container` and `build_flags=`
-   change that). Read the run and its log: the hashes, the number of tests, no finding.
-   After a failure, fix, commit, move `release/<tag>/` away and run it again.
+1. **Candidate.** Commit what must go in, since the build is the commit. The command
+   pushes `main` to Radicle, builds both contracts into `release/<tag>/` and checks that
+   build, as one Radicle job. Nothing is tagged. The build runs in Docker with 4 GiB, and
+   `engine=apple-container` and `build_flags=` change that. Read the run and its log for
+   the hashes, the number of tests, and the absence of findings. After a failure, fix,
+   commit, move `release/<tag>/` away and run it again.
 
    ```bash
    make radicle_release_candidate tag=$tag
    rad-job show --pretty "$(git rev-parse HEAD)"
    ```
 
-2. **Release.** Once you are happy with the candidate. It tags `HEAD` with an annotated
+2. **Release**, once the candidate is good. The command tags `HEAD` with an annotated
    tag, pushes the tag to Radicle and publishes the bundle, which must be the build of the
-   tagged commit. The Radicle release records the tag and is titled by it. The
-   seeder runs (`rad-artifact node status`, else `rad-artifact node start`), and one
-   `rad-artifact` is on the `PATH` (`which -a rad-artifact`). If the
-   publication stops midway, `.radicle/release.sh publish $tag` takes it up again.
+   tagged commit. The Radicle release records the tag and takes its name as title. The
+   seeder must run (`rad-artifact node status`, else `rad-artifact node start`), with a
+   single `rad-artifact` on the `PATH` (`which -a rad-artifact`). If the publication
+   stops midway, `.radicle/release.sh publish $tag` takes it up again.
 
    ```bash
    make radicle_release tag=$tag
@@ -196,15 +197,16 @@ tag=v4.0.0 wasm=release/v4.0.0/tansu_v4.0.0.wasm network=mainnet
 5. **Open.** When the release changes what the dApp or the upload worker call, they are
    deployed before the contract is used again: pause before finalizing, check
    `https://ipfs.tansu.dev/health` and the dApp, then `make contract_unpause network=$network`.
-6. **Declare.** The maintainer of the Tansu project records the commit, and the provenance
-   and the SBOM as evidence (`FILEBASE_TOKEN` in the environment; `sign=--sign-with-lab` for a wallet),
-   and the author of the name publishes the hash of Tansu's WASM on the Stellar Registry,
-   as `tansu` (`dry=--dry-run` first: it prints the fee, which is high when the registry's
-   own entries are archived and the call restores them; the Stellar CLI signs, since the
-   registry plugin cannot use a key of the secure store). The executor is not published
+6. **Declare.** The maintainer of the Tansu project records the commit, with the
+   provenance and the SBOM as evidence. This needs `FILEBASE_TOKEN` in the environment,
+   and `sign=--sign-with-lab` signs with a wallet. Then the author of the name publishes
+   the hash of Tansu's WASM on the Stellar Registry, as `tansu`. Run it with
+   `dry=--dry-run` first, which prints the fee. The fee is high when the registry's own
+   entries are archived, as the call restores them. The Stellar CLI signs, since the
+   registry plugin cannot use a key of the secure store. The executor is not published
    there. A version below the current one is refused, so versions are published in
    order. `admin=` is the maintainer of the Tansu project on mainnet (see
-   [Addresses](#addresses)):
+   [Addresses](#addresses)).
 
    ```bash
    make contract_declare_release tag=$tag network=$network admin=GD4FXNCYPQWNDWZYZZD4WFYYFTP466IKAKCZOYE5TPFTSSOZDA4QF3ER sign=--sign-with-lab

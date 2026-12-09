@@ -342,19 +342,19 @@ ci: contract_build  ## Build, test, lint and scan the working tree (contracts, d
 
 # .radicle is the radicle-ci-cd submodule: git submodule update --init
 
-# make ci as a Radicle job of HEAD (`rad-job show $(git rev-parse HEAD)` lists its runs); the
-# log goes to the rad-ci branch. A CI host runs it on every push.
+# make ci as a Radicle job of HEAD. `rad-job show $(git rev-parse HEAD)` lists its runs, and
+# the log goes to the rad-ci branch. The CI node runs it on each push of a delegate to main.
 radicle_ci:  ## Run make ci as a Radicle job of HEAD
 	RADICLE_CI_CMD='make ci' .radicle/ci.sh
 
-# The dApp's journeys (make e2e), as a Radicle job of HEAD. Apart from radicle_ci: they need
-# a container engine for their local network, which the CI host's container does not have.
+# The dApp's journeys (make e2e), as a Radicle job of HEAD. They are not part of radicle_ci,
+# since their local network needs a container engine and the CI node's container has none.
 radicle_e2e:  ## Run the dApp's e2e journeys on a local network, as a Radicle job of HEAD
 	RADICLE_CI_CMD="make e2e" .radicle/ci.sh
 
 # The candidate of a release, before any tag exists. main goes to Radicle, then one Radicle
 # job of HEAD builds both contracts in the pinned image into release/<tag>/ and checks that
-# build: its Tansu WASM replaces the local one for the tests, and Trivy also reads its SBOM.
+# build. Its Tansu WASM replaces the local one for the tests, and Trivy also reads its SBOM.
 # The job's log holds the build and the hashes of what was checked. To build again, move
 # release/<tag>/ away. The build runs in engine= with build_flags= (see their defaults).
 radicle_release_candidate:  ## Build tag=<vX.Y.Z> from HEAD in the pinned image and check that build, as a Radicle job; nothing is tagged

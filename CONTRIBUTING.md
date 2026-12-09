@@ -46,28 +46,32 @@ You only need to configure this if you're working on the IPFS delegation worker 
 
 ### Testing
 
-The `main` branch is always on a passing state: CI is green and the code works.
+The `main` branch always passes the CI, and its code works.
 
-Radicle is the CI. `make ci` checks your working tree: it builds and tests the
-contracts, lints them and scans the dependencies, then runs `tools/lint.sh` for the
-rest. `make radicle_ci` runs it as a Radicle job of your last commit, so commit first:
-`rad-job show "$(git rev-parse HEAD)"` lists the runs, and their logs are on the
-`rad-ci` branch. A CI host runs the same job on every push.
+The CI runs on Radicle. `make ci` checks the working tree. It builds, tests and lints the
+contracts and scans the dependencies, then `tools/lint.sh` checks the rest.
+`make radicle_ci` runs the same check as a Radicle job of the last commit, so commit
+first. `rad-job show "$(git rev-parse HEAD)"` lists the runs. Their logs are on the
+`rad-ci` branch of the node that ran them.
 
-The dApp's journeys (`make e2e`) need a container engine for their local network, which
-the CI host's container does not have: `make radicle_e2e` runs them as a Radicle job of
-your last commit. A first run needs the dApp's dependencies and Playwright's browser:
-`cd dapp && bun install && bunx playwright install chromium`.
+The CI node runs `make radicle_ci` on each push of a delegate to `main`. Follow it
+(`rad follow <DID of the CI node>`) to see its runs. It can also run the patches of the
+contributors it lists, as `.radicle/README.md` describes in "CI node".
+
+The dApp's journeys (`make e2e`) need a container engine for their local network. The
+CI node's container has none, so the journeys run by hand. `make radicle_e2e` runs them
+as a Radicle job of the last commit. A first run needs the dApp's dependencies and
+Playwright's browser (`cd dapp && bun install && bunx playwright install chromium`).
 
 ### Linter
 
-The linters are the pre-commit hooks of `.pre-commit-config.yaml`. `tools/lint.sh`,
-the second half of `make ci`, runs every hook on all files and checks that the website's
-copy of the legal texts matches `legal/`, then runs the dApp's unit tests and build, the
-website's types and build, and the upload worker's types and tests.
+The linters are the pre-commit hooks of `.pre-commit-config.yaml`. `tools/lint.sh` is
+the second half of `make ci`. It runs every hook on all files and checks that the
+website's copy of the legal texts matches `legal/`. Then it runs the dApp's unit tests
+and build, the website's types and build, and the upload worker's types and tests.
 
 `make ci` needs Rust with clippy, rustfmt and the `wasm32v1-none` target, the Stellar
-CLI, Trivy, pre-commit and Bun; `make radicle_ci` also needs `rad` and `rad-job`
+CLI, Trivy, pre-commit and Bun. `make radicle_ci` also needs `rad` and `rad-job`
 (`cargo install radicle-job --locked`).
 
 ## GIT
