@@ -108,8 +108,8 @@ small and monitor the corresponding events.
 A release is built first, checked, and tagged last. The contracts are built from a commit
 in a Stellar CLI container pinned by digest, the `image` of the Makefile. The checks run
 on that build as a Radicle job of the commit. Only a build that passed is tagged and
-published as signed Radicle artifacts. This bundle is `release/<tag>/`, with the WASMs,
-the SBOM and the provenance. A mainnet WASM is never built by hand outside this flow.
+published as signed Radicle artifacts. The published bundle is `release/<tag>/`, with the
+WASMs, the SBOM and the provenance. A mainnet WASM is never built by hand outside this flow.
 
 The scripts are the `.radicle` submodule (`git submodule update --init`), documented in
 [`.radicle/README.md`](../.radicle/README.md). On top of what `make radicle_ci` needs, a
