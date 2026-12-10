@@ -81,9 +81,11 @@
     "packages/*"
   ],
   "overrides": {
+    "@astrojs/compiler-rs": "0.6.0",
     "@emnapi/runtime": "^1.11.3",
     "axios": "^1.21.1",
     "devalue": "^6.0.4",
+    "oxc-parser": "0.159.0",
     "protobufjs": "^7.6.6",
     "tar": "^8.0.5",
     "toml": "^5.0.1"
