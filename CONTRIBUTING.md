@@ -54,9 +54,16 @@ contracts and scans the dependencies, then `tools/lint.sh` checks the rest.
 and push first. `rad-job show "$(git rev-parse HEAD)"` lists the runs. Their logs are on the
 `rad-ci` branch of the node that ran them.
 
-The CI node runs `make radicle_ci` on each push of a delegate to `main`. Follow it
-(`rad follow <DID of the CI node>`) to see its runs. It can also run the patches of the
-contributors it lists, as `.radicle/README.md` describes in "CI node".
+The CI node, `kiln`, runs `make radicle_ci` on each push of a delegate to `main` and on
+each patch of a delegate. Follow it to see its runs:
+
+```bash
+rad follow did:key:z6MkkAkSzB2sR4496QNwWzNF2gmqEn96RPgnGzvSyhVXHqT7 --alias kiln
+```
+
+It can also run the patches of the contributors it lists, as `.radicle/README.md` describes
+in "CI node". Its CPU has no AVX, so a dependency whose native build needs it fails there
+with `Illegal instruction`.
 
 The dApp's journeys (`make e2e`) need a container engine for their local network. The
 CI node's container has none, so the journeys run by hand. `make radicle_e2e` runs them

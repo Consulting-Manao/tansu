@@ -302,7 +302,9 @@ in_container = set -o pipefail; git ls-files -z | COPYFILE_DISABLE=1 tar -c --no
 	$(container_cli) run --rm -i $(build_flags)
 # Neither Cargo nor Bun takes a release younger than cooldown= days, so that an unattended run
 # is less likely to pick up a bad one; cooldown=0 takes today's. typescript-eslint and astro
-# check do not support TypeScript 7 yet, so the dApp's stays as it is.
+# check do not support TypeScript 7 yet, so the dApp's stays as it is. The dApp's overrides,
+# which no update moves, pin Astro's compiler and oxc-parser to builds that run on the CI node's
+# CPU, which has no AVX (AGENTS.md, "Dependencies").
 cooldown = 7
 bun_update = bun update --latest --lockfile-only --minimum-release-age $$(($(cooldown) * 86400))
 # Only these manifests and lockfiles come back: each archive is extracted by name. The bindings
