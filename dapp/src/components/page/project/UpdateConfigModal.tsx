@@ -41,7 +41,13 @@ import {
  * update keeps what the form does not edit: it waits for them, a failed read
  * stops it, and so does a change another maintainer made meanwhile.
  */
-const UpdateConfigModal = ({ project }: { project: Project }) => {
+const UpdateConfigModal = ({
+  project,
+  block,
+}: {
+  project: Project;
+  block?: boolean;
+}) => {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1);
 
@@ -216,6 +222,7 @@ const UpdateConfigModal = ({ project }: { project: Project }) => {
     <>
       <Button
         tone="secondary"
+        block={block}
         onClick={() => {
           setStep(1);
           setOpen(true);

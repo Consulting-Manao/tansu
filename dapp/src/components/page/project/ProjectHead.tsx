@@ -47,7 +47,7 @@ const BackLink = () => (
 );
 
 const Head = ({ children }: { children: ReactNode }) => (
-  <div className="flex max-w-190 flex-col gap-4 sm:gap-6">
+  <div className="flex flex-col gap-4 sm:gap-6">
     <BackLink />
     {children}
   </div>
@@ -121,89 +121,106 @@ const ProjectHead = () => {
 
   return (
     <Head>
-      <div className="flex items-center gap-4 sm:gap-6">
-        {/* Logos are drawn for a light ground: their tile stays white. */}
-        <span
-          className={cx(
-            "flex size-14 shrink-0 items-center justify-center rounded-card shadow-float sm:size-24 sm:rounded-panel",
-            logo ? "bg-paper" : "bg-surface",
-          )}
-        >
-          {logo ? (
-            <img
-              src={logo}
-              alt=""
-              className="size-9 object-contain sm:size-16"
-            />
-          ) : (
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex min-w-0 max-w-190 flex-1 flex-col gap-4 sm:gap-6">
+          <div className="flex items-center gap-4 sm:gap-6">
+            {/* Logos are drawn for a light ground: their tile stays white. */}
             <span
-              aria-hidden="true"
-              className="text-section font-extrabold text-ink sm:text-title"
+              className={cx(
+                "flex size-14 shrink-0 items-center justify-center rounded-card shadow-float sm:size-24 sm:rounded-panel",
+                logo ? "bg-paper" : "bg-surface",
+              )}
             >
-              {name.slice(0, 1).toUpperCase()}
+              {logo ? (
+                <img
+                  src={logo}
+                  alt=""
+                  className="size-9 object-contain sm:size-16"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="text-section font-extrabold text-ink sm:text-title"
+                >
+                  {name.slice(0, 1).toUpperCase()}
+                </span>
+              )}
             </span>
+            <div className="flex min-w-0 flex-col gap-1 sm:gap-2">
+              {config?.organizationName && (
+                <p className="font-mono text-label tracking-[0.08em] text-link uppercase">
+                  {config.organizationName}
+                </p>
+              )}
+              <h1 className="text-section font-extrabold tracking-[-0.02em] break-words text-band-ink sm:text-title">
+                {config?.projectFullName || name}
+              </h1>
+              <p className="flex flex-wrap gap-x-2 font-mono text-small text-band-muted">
+                <span>{name}</span>
+                {repository && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <ExternalLink href={repository}>
+                      {getRepositoryIconInfo(repository).label}
+                    </ExternalLink>
+                  </>
+                )}
+                {website && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <ExternalLink href={website}>
+                      {hostOf(website)}
+                    </ExternalLink>
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+          {config ? (
+            config.description && (
+              <p className="max-w-[34em] font-prose text-prose text-band-muted sm:text-lead">
+                {config.description}
+              </p>
+            )
+          ) : (
+            <Skeleton className="h-6 w-2/3" />
           )}
-        </span>
-        <div className="flex min-w-0 flex-col gap-1 sm:gap-2">
-          {config?.organizationName && (
-            <p className="font-mono text-label tracking-[0.08em] text-link uppercase">
-              {config.organizationName}
-            </p>
+          {project && config && (
+            <div className="flex flex-wrap gap-3">
+              <DonateModal
+                name={name}
+                maintainers={project.maintainers}
+                handles={config.handles}
+              >
+                <Button tone="primary">Support the project</Button>
+              </DonateModal>
+              {!isConfigLoading && config.projectType === "SOFTWARE" && (
+                <Button
+                  tone="secondary"
+                  onClick={() => setIsReadMoreOpen(true)}
+                >
+                  Read the README
+                </Button>
+              )}
+            </div>
           )}
-          <h1 className="text-section font-extrabold tracking-[-0.02em] break-words text-band-ink sm:text-title">
-            {config?.projectFullName || name}
-          </h1>
-          <p className="flex flex-wrap gap-x-2 font-mono text-small text-band-muted">
-            <span>{name}</span>
-            {repository && (
-              <>
-                <span aria-hidden="true">·</span>
-                <ExternalLink href={repository}>
-                  {getRepositoryIconInfo(repository).label}
-                </ExternalLink>
-              </>
-            )}
-            {website && (
-              <>
-                <span aria-hidden="true">·</span>
-                <ExternalLink href={website}>{hostOf(website)}</ExternalLink>
-              </>
-            )}
-          </p>
         </div>
-      </div>
-      {config ? (
-        config.description && (
-          <p className="max-w-[34em] font-prose text-prose text-band-muted sm:text-lead">
-            {config.description}
-          </p>
-        )
-      ) : (
-        <Skeleton className="h-6 w-2/3" />
-      )}
-      {project && config && (
-        <div className="flex flex-wrap gap-3">
-          <DonateModal
-            name={name}
-            maintainers={project.maintainers}
-            handles={config.handles}
+        {project && config && isMaintainer && (
+          <section
+            aria-label="Project settings"
+            className="flex w-full max-w-190 flex-col gap-3 rounded-card border border-line bg-surface px-5 py-4 shadow-raise lg:w-80 lg:max-w-none lg:shrink-0"
           >
-            <Button tone="secondary">Support the project</Button>
-          </DonateModal>
-          {!isConfigLoading && config.projectType === "SOFTWARE" && (
-            <Button tone="ghost" onClick={() => setIsReadMoreOpen(true)}>
-              Read the README
-            </Button>
-          )}
-          {isMaintainer && (
-            <>
-              <UpdateConfigModal project={project} />
-              <AddBadgeModal projectName={name} />
-              <ManageSubProjectsModal project={project} />
-            </>
-          )}
-        </div>
-      )}
+            <p className="font-mono text-label tracking-[0.08em] text-ink-muted uppercase">
+              Project settings
+            </p>
+            <UpdateConfigModal project={project} block />
+            <div className="grid grid-cols-2 gap-2">
+              <AddBadgeModal projectName={name} size="sm" block />
+              <ManageSubProjectsModal project={project} size="sm" block />
+            </div>
+          </section>
+        )}
+      </div>
       {isReadMoreOpen && project && config && (
         <Suspense fallback={null}>
           <ReadMoreModal
