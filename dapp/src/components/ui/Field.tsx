@@ -21,10 +21,10 @@ interface FieldProps extends FieldText {
   children: ReactNode;
 }
 
-/** A label, its control and a hint or an error, stacked. */
+/** A label, its control and a hint under it; an error floats below, so it moves nothing. */
 export function Field({ id, label, hint, error, children }: FieldProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="relative flex min-w-0 flex-col gap-2">
       {label && (
         <label htmlFor={id} className="text-ui font-semibold text-ink">
           {label}
@@ -34,7 +34,12 @@ export function Field({ id, label, hint, error, children }: FieldProps) {
       {(error || hint) && (
         <p
           id={`${id}-hint`}
-          className={cx("text-small", error ? "text-danger" : "text-ink-muted")}
+          className={cx(
+            "text-small",
+            error
+              ? "absolute inset-x-0 top-full mt-1 text-danger"
+              : "text-ink-muted",
+          )}
         >
           {error ?? hint}
         </p>
