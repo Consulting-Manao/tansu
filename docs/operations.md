@@ -150,7 +150,7 @@ finalize and gets its own document. Set the release once, then every command is 
 written; `admin` and `uploader` default to `tansu-admin-<network>`:
 
 ```bash
-tag=v4.0.0 wasm=release/v4.0.0/tansu_v4.0.0.wasm network=mainnet
+tag=v5.0.0 wasm=release/v5.0.0/tansu_v5.0.0.wasm network=mainnet
 ```
 
 1. **Candidate.** Commit what must go in, since the build is the commit. The command
