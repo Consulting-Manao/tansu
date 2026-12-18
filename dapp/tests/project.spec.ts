@@ -56,7 +56,7 @@ test("register a project, then update its config, badges and sub-projects", asyn
   await expect(wizard.getByRole("combobox")).toHaveValue("radicle");
   await name.fill(orbit);
   await wizard.getByRole("button", { name: "Next" }).click();
-  await page.getByPlaceholder("alias").fill("ada");
+  await page.getByPlaceholder("label").fill("ada");
   await wizard.getByRole("button", { name: "Next" }).click();
   await page
     .getByPlaceholder("Your organisation / project owner name")
