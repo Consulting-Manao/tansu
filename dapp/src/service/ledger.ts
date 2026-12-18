@@ -13,12 +13,83 @@ import { rpcServer, tansuReads } from "../contracts/soroban_tansu";
 export const storageKey = (variant: string, ...fields: xdr.ScVal[]) =>
   xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(variant), ...fields]);
 
+/**
+ * `value` with each struct's fields in the order of the current spec, by
+ * key. The contract reads a stored struct by key (soroban-sdk 28: a field
+ * the entry lacks is `None`, a key the struct lacks is ignored), but the
+ * SDK's `Spec` pairs map entries with fields by position
+ * (stellar/js-stellar-sdk#1912): an entry stored by an older contract, such
+ * as a proposal holding the removed `token_contract`, would not decode.
+ */
+function bySpec(value: xdr.ScVal, type: xdr.ScSpecTypeDef): xdr.ScVal {
+  switch (type.type) {
+    case "scSpecTypeOption":
+      return value.type === "scvVoid"
+        ? value
+        : bySpec(value, type.option.valueType);
+    case "scSpecTypeVec":
+      return value.type === "scvVec" && value.vec
+        ? xdr.ScVal.scvVec(
+            value.vec.map((item) => bySpec(item, type.vec.elementType)),
+          )
+        : value;
+    case "scSpecTypeUdt":
+      break;
+    default:
+      return value;
+  }
+  const entry = tansuReads.spec.findEntry(String(type.udt.name));
+  if (entry.type === "scSpecEntryUdtStructV0" && value.type === "scvMap") {
+    const stored = new Map(
+      (value.map ?? []).map((item) => [
+        item.key.type === "scvSymbol" ? String(item.key.sym) : "",
+        item.val,
+      ]),
+    );
+    return xdr.ScVal.scvMap(
+      entry.udtStructV0.fields.flatMap((field) => {
+        const name = String(field.name);
+        const val = stored.get(name);
+        if (val === undefined && field.type.type !== "scSpecTypeOption") {
+          return [];
+        }
+        return [
+          new xdr.ScMapEntry({
+            key: xdr.ScVal.scvSymbol(name),
+            val: bySpec(val ?? xdr.ScVal.scvVoid(), field.type),
+          }),
+        ];
+      }),
+    );
+  }
+  if (entry.type === "scSpecEntryUdtUnionV0" && value.type === "scvVec") {
+    const [tag, ...values] = value.vec ?? [];
+    const arm = entry.udtUnionV0.cases.find(
+      (c) =>
+        c.type === "scSpecUdtUnionCaseTupleV0" &&
+        tag?.type === "scvSymbol" &&
+        String(c.tupleCase.name) === String(tag.sym),
+    );
+    if (arm?.type === "scSpecUdtUnionCaseTupleV0") {
+      return xdr.ScVal.scvVec([
+        tag!,
+        ...values.map((item, i) => {
+          const itemType = arm.tupleCase.type[i];
+          return itemType ? bySpec(item, itemType) : item;
+        }),
+      ]);
+    }
+  }
+  return value;
+}
+
 /** A value of one of the contract's types, as its getter returns it. */
-export const decode = <T>(value: xdr.ScVal, type: string): T =>
-  tansuReads.spec.scValToNative(
-    value,
-    xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({ name: type })),
-  ) as T;
+export const decode = <T>(value: xdr.ScVal, type: string): T => {
+  const udt = xdr.ScSpecTypeDef.scSpecTypeUdt(
+    new xdr.ScSpecTypeUdt({ name: type }),
+  );
+  return tansuReads.spec.scValToNative(bySpec(value, udt), udt) as T;
+};
 
 /** The RPC reads at most this many ledger entries per call. */
 const KEYS_PER_READ = 200;

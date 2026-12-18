@@ -45,7 +45,7 @@ In **Code Finality**, maintainers can attach evidence to the commit (SBOM, CVE s
 - **Add badge** – maintainers can grant `Developer`, `Triage`, `Community`, `Verified` or `Default` badges to any member.
 - **Update config** – change maintainers, metadata and the attestation finality threshold.
 
-Badge weight is the default voting mode. Token-weighted proposals are chosen per proposal, and NQG contract weight applies to the SCF Public Goods project — see [Membership](developers/membership.mdx).
+Badge weight is the default voting mode. A project can instead take its weights from a linked NQG contract, as the SCF Public Goods project does, or, with a contract that computes them, from token balances — see [Membership](developers/membership.mdx#token-voting).
 
 ## 6. Create a proposal
 
@@ -56,7 +56,7 @@ Badge weight is the default voting mode. Token-weighted proposals are chosen per
 - **Title**
 - **Description** – Markdown editor, optionally starting from a template (stored on IPFS)
 - **Voting end** – calendar picker, at least a day and at most 30 days ahead
-- **Voting mode** – public or anonymous, and optionally a token contract for token-weighted voting
+- **Voting mode** – public or anonymous
 - **Outcome Contracts** – optional contracts to invoke on each outcome (approved, rejected, cancelled), each with a target, function name and arguments. Templates pre-fill common cases, and the target can be a [Stellar Registry](https://stellar.rgstry.xyz) name instead of an address. The form runs each call the way the proposal will execute it and flags one that would fail, such as a call needing someone's signature.
 
 4. Submit and sign. Creating a proposal takes a **5 XLM deposit**, returned when the proposal is executed.

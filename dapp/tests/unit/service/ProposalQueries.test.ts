@@ -114,7 +114,6 @@ describe("get_dao", () => {
       title: "Pay the audit",
       vote_data: {
         public_voting: true,
-        token_contract: undefined,
         votes: [],
         voting_ends_at: 5n,
       },

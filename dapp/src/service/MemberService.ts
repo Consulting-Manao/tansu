@@ -85,8 +85,8 @@ export const memberQuery = (address: string) =>
   });
 
 /**
- * A member's weight in a project, from their badges (or NQG): what they vote
- * with, unless the proposal is token weighted.
+ * A member's weight in a project, from their badges, or from the project's
+ * NQG contract when it has one: what they vote with.
  */
 export const votingPowerQuery = (name: string, address: string) =>
   queryOptions({

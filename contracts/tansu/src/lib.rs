@@ -217,7 +217,6 @@ pub trait DaoTrait {
         ipfs: String,
         voting_ends_at: u64,
         public_voting: bool,
-        token_contract: Option<Address>,
         outcome_contracts: Option<Vec<types::OutcomeContract>>,
     ) -> u32;
 

@@ -549,9 +549,7 @@ Also worth watching:
   nobody executed them, or execution fails,
 - the XLM balance of the contract. Registration deposits accumulate, while proposal
   deposits leave again on execution,
-- the TTL of entries of dormant projects,
-- on token-weighted proposals, transfers of the voting token between voters during
-  the voting period.
+- the TTL of entries of dormant projects.
 
 Events contain values supplied by the caller, such as titles, CIDs and addresses.
 Amounts, assets and contract targets are therefore checked against on-chain state and

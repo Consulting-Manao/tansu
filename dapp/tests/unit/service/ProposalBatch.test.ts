@@ -98,7 +98,6 @@ describe("proposalQuery", () => {
         vote_data: {
           voting_ends_at: 10n,
           public_voting: true,
-          token_contract: undefined,
           votes: [],
         },
         status: { tag: "Active", values: undefined },

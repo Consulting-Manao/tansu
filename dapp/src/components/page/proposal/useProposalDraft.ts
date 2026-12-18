@@ -57,8 +57,6 @@ export function useProposalDraft(projectName: string) {
   // Outcome calls that failed their check on Next, with what to highlight.
   const [outcomeErrors, setOutcomeErrors] = useState<OutcomeErrors>({});
   const [selectedDate, setSelectedDate] = useState(defaultEndDay);
-  const [votingType, setVotingType] = useState<"badge" | "token">("badge");
-  const [tokenContract, setTokenContract] = useState("");
   const anonymous = useAnonymousKeySetup(projectName);
 
   // The images' object URLs are revoked when the wizard unmounts, not when
@@ -72,21 +70,6 @@ export function useProposalDraft(projectName: string) {
       imageFilesRef.current.forEach((img) => URL.revokeObjectURL(img.localUrl)),
     [],
   );
-
-  const checkTokenContract = () => {
-    if (votingType !== "token") return;
-    const trimmed = tokenContract.trim();
-    if (!trimmed) {
-      throw new Error(
-        "Token contract address is required for token-based voting",
-      );
-    }
-    if (!/^C[A-Z0-9]{55}$/.test(trimmed)) {
-      throw new Error(
-        "Invalid token contract address. Use the Soroban contract ID (starts with C).",
-      );
-    }
-  };
 
   /** The first step's fields; throws what is missing. */
   const checkBasics = () => {
@@ -102,7 +85,6 @@ export function useProposalDraft(projectName: string) {
         "Download the anonymous key file and select it to confirm you saved it.",
       );
     }
-    checkTokenContract();
   };
 
   /**
@@ -162,7 +144,6 @@ export function useProposalDraft(projectName: string) {
 
   /** What `create_proposal` takes besides the files. */
   const submission = async () => {
-    checkTokenContract();
     let targetTs = selectedDate.getTime();
     if (!isFinite(targetTs) || targetTs <= 0) {
       throw new Error(`Invalid voting end date: ${selectedDate}`);
@@ -184,9 +165,6 @@ export function useProposalDraft(projectName: string) {
       votingEndsAt: Math.floor(targetTs / 1000),
       publicVoting: !anonymous.enabled,
       outcomeContracts,
-      ...(votingType === "token"
-        ? { tokenContract: tokenContract.trim() }
-        : {}),
     };
   };
 
@@ -200,8 +178,6 @@ export function useProposalDraft(projectName: string) {
     setOutcomeErrors({});
     setSelectedDate(defaultEndDay());
     anonymous.reset();
-    setVotingType("badge");
-    setTokenContract("");
   };
 
   return {
@@ -223,10 +199,6 @@ export function useProposalDraft(projectName: string) {
     setOutcomeErrors,
     selectedDate,
     setSelectedDate,
-    votingType,
-    setVotingType,
-    tokenContract,
-    setTokenContract,
     anonymous,
     checkBasics,
     checkOutcomeCalls,

@@ -31,8 +31,7 @@ fn test_cost_create_proposal() {
         &title,
         &ipfs,
         &voting_ends_at,
-        &true, // anonymous voting
-        &None,
+        &true,
         &None,
     );
 
@@ -60,7 +59,6 @@ fn test_cost_vote_on_proposal() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
 
@@ -100,7 +98,6 @@ fn test_cost_execute_proposal() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
 
@@ -156,7 +153,6 @@ fn test_cost_multiple_proposals_flow() {
             &ipfs,
             &voting_ends_at,
             &true,
-            &None,
             &None,
         );
     }
@@ -258,7 +254,6 @@ fn test_cost_comprehensive_dao_workflow() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
 

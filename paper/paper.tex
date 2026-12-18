@@ -143,8 +143,9 @@ experiment for project management~\citep{spychiger2023dapo}.
 
 \tansu{} sits between the last two groups. Governance runs on-chain, and a
 passed proposal can write a commit hash into contract state. Weights come from
-maintainer badges or Neural Quorum Governance scores rather than token
-balances. Evidence and votes are indexed by commit alongside the provenance
+maintainer badges, or from a contract the project links, such as Neural Quorum
+Governance scores. Token balances are possible through such a contract, but
+\tansu{} itself does not count tokens. Evidence and votes are indexed by commit alongside the provenance
 artefacts that TUF, in-toto, Sigstore, and SLSA help produce. Table~\ref{tab:comparison}
 summarises how \tansu{} differs from adjacent governance and provenance systems.
 
@@ -202,13 +203,15 @@ event stream.
 \paragraph{Membership and voting weight.}
 Members register themselves with a profile CID. Maintainers assign
 per-project badges that determine the maximum voting weight of a member
-(Table~\ref{tab:badges}). Alternatively, a proposal can be token-based, in
-which case weight equals the amount of a designated token the voter locks
-for the duration of the vote. A third mode delegates weights to an external
-contract: for the Stellar Community Fund deployment, weights come from Neural
-Quorum Governance (NQG) scores queried live from the fund's scoring contract,
-with a minimum threshold that restricts voting to community
-pilots~\citep{pg_award_proposer}. A separate soulbound NFT contract (SEP-50
+(Table~\ref{tab:badges}). Alternatively, a project delegates its weights to
+an external contract, which answers one call, \texttt{get\_voting\_power},
+with the weight of an address. The weights are then that contract's rule, not
+\tansu{}'s: for the Stellar Community Fund deployment, they are Neural Quorum
+Governance (NQG) scores queried live from the fund's scoring contract, with a
+minimum threshold that restricts voting to community
+pilots~\citep{pg_award_proposer}. Token voting takes the same path: a contract
+that returns token balances, with its own escrow or snapshot, since \tansu{}
+reads the weight when a ballot is cast and keeps no snapshot. A separate soulbound NFT contract (SEP-50
 \citep{sep50}) exposes each member's role and NQG score as token traits.
 
 \begin{table}[t]

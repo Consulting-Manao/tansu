@@ -1,6 +1,6 @@
 import { PROPOSAL_TEMPLATES } from "constants/proposalTemplates";
 import MarkdownEditorWithImages from "components/utils/MarkdownEditorWithImages";
-import { Button, Input, Select, StepBar, Title } from "components/ui";
+import { Button, Input, StepBar, Title } from "components/ui";
 import { toast } from "utils/utils";
 import { AnonymousKeySetup } from "./AnonymousKeySetup";
 import TemplateSelector from "./TemplateSelector";
@@ -35,34 +35,6 @@ const ProposalBasicsStep = ({
         </div>
 
         <AnonymousKeySetup setup={draft.anonymous} />
-
-        <div className="flex flex-col gap-2 sm:gap-3 max-w-2xl">
-          <Select
-            label="Voting type"
-            value={draft.votingType}
-            onChange={(e) =>
-              draft.setVotingType(e.target.value as "badge" | "token")
-            }
-          >
-            <option value="badge">Badge based</option>
-            <option value="token">Token based</option>
-          </Select>
-          {draft.votingType === "token" && (
-            <>
-              <Input
-                label="Token Contract Address"
-                placeholder="Enter SAC token contract address (C...)"
-                value={draft.tokenContract}
-                onChange={(e) => draft.setTokenContract(e.target.value)}
-              />
-              {draft.tokenContract && (
-                <span className="text-ui text-link">
-                  Voting weight is capped by each voter's token balance.
-                </span>
-              )}
-            </>
-          )}
-        </div>
 
         <div className="max-w-2xl">
           <Input

@@ -98,17 +98,16 @@ stellar contract invoke \
 
 ## Voting weight modes
 
-Effective vote weight depends on the proposal type and project configuration. The contract's `get_max_weight` helper applies to badge-based and NQG-weighted projects; token-based proposals use a different path at vote time.
+Vote weight is set per project: every proposal of a project uses the same mode. A vote's `weight` must be between 1 and the voter's `get_max_weight`.
 
 | Mode | When it applies | How weight is determined |
 | --- | --- | --- |
-| **Badge-based** | Default; `create_proposal` with `token_contract: None` on a normal project | Sum of assigned badge enum values (default **1** if unregistered or no badges) |
-| **Token-based** | A maintainer's `create_proposal` passes a `token_contract` (not on an NQG project) | Voter chooses `weight` in whole token units (must not exceed balance); badge cap is skipped |
+| **Badge-based** | Default, on a project without an NQG contract | Sum of assigned badge enum values (default **1** if unregistered or no badges) |
 | **NQG contract** | A maintainer set an NQG contract on the project (`set_nqg_contract`) | `get_max_weight` returns the contract's `get_voting_power(voter)`; **0** cannot vote |
 
 ### NQG contract weight
 
-A project can take its voting weights from a Neural Quorum Governance (NQG) contract instead of badges. A maintainer sets it with `set_nqg_contract(maintainer, project_key, Some(contract))`, or clears it with `None`; `get_nqg_contract` reads it. Tansu calls `get_voting_power(user: Address) -> u32` on that contract and uses the weight as given: the contract decides who may vote, and 0 means no vote. A call that fails counts as 0.
+A project can take its voting weights from a Neural Quorum Governance (NQG) contract instead of badges. A maintainer sets it with `set_nqg_contract(maintainer, project_key, Some(contract))`, or clears it with `None`; `get_nqg_contract` reads it. Tansu calls `get_voting_power(user: Address) -> u32` on that contract and uses the weight as given: the contract decides who may vote, and 0 means no vote. A call that fails counts as 0. Any contract with that function can be linked, NQG or not: the weights are that contract's rule, and Tansu only reads them.
 
 Tansu reads NQG through the [stellar-membership](https://radicle.network/nodes/radicle.consulting-manao.com/rad%3Az4KRDyBiL6kP6n5FWP6kJWga6BXJV) contract, which serves `get_voting_power` for its active Pilots. Each SCF Public Goods Award round points its project at it. For a project run by a contract as sole maintainer, the founder sets NQG first and then hands the project over with `update_config`.
 
@@ -124,9 +123,11 @@ Operators of a project with an NQG contract keep the two in sync: every proposal
 
 The Stellar community membership itself (the soulbound token with a member's role, verified accounts and projects) is that separate contract. It also exposes the NQG score per member through its `governance` function.
 
-### Token-based proposals
+### Token voting
 
-When a proposal is created with a `token_contract`, voting weight is capped by the voter's token balance, not `get_max_weight`. Balances are not locked, so token weight is not Sybil-resistant: see [Spam and Sybil resistance](./governance.mdx#spam-and-sybil-resistance).
+Tansu has no token voting of its own: proposals no longer name a token, and the contract never reads a token balance. A project that wants token-weighted votes links a contract that computes them, through the same NQG setting: `set_nqg_contract` with a contract whose `get_voting_power(user)` returns the weight a holder's tokens give, for instance their balance in whole tokens. Every proposal of the project then uses it.
+
+What makes token weight sound is that contract's job, not Tansu's. Tansu reads the weight when a ballot is cast and keeps no snapshot, so a contract that returns the **current** balance lets the same tokens vote again from another address, up to the 1,000-vote cap. Such a contract needs its own escrow, lock or balance snapshot, and its own rule for how long that holds, as stellar-membership's power hold does for NQG (see [Spam and Sybil resistance](./governance.mdx#spam-and-sybil-resistance)).
 
 ## Query helpers
 

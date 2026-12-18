@@ -25,7 +25,7 @@ graph LR;
     J -->|"If outcome_contracts[2]"| M["Invoke cancelled contract"];
 ```
 
-1. **create_proposal** -- any address submits a new proposal (title, ipfs, voting_ends_at, public_voting, optional outcome_contracts, optional token_contract) and deposits the [proposal deposit](#spam-and-sybil-resistance). The dApp only shows the button to maintainers, but other front-ends call the contract directly -- the [Stellar Registry](#acting-on-other-contracts) and the SCF Public Goods Award workflow both do.
+1. **create_proposal** -- any address submits a new proposal (title, ipfs, voting_ends_at, public_voting, optional outcome_contracts) and deposits the [proposal deposit](#spam-and-sybil-resistance). The dApp only shows the button to maintainers, but other front-ends call the contract directly -- the [Stellar Registry](#acting-on-other-contracts) and the SCF Public Goods Award workflow both do.
 2. **Active** -- during the voting window members cast weighted votes (approve, reject, abstain).
 3. **Tallies** -- once voting ends and the [execution delay](#project-governance-settings) has passed, a maintainer tallies (using execute) -- if anonymous, tallies & seeds are supplied.
 4. The proposal status becomes **Approved**, **Rejected** or **Cancelled** based on supermajority rules.
@@ -491,9 +491,9 @@ Deposits are paid in the collateral asset set when the contract is deployed (the
 - On a project with an [NQG contract](./membership.mdx#nqg-contract-weight) (such as the SCF Public Goods Award rounds), weight is what that contract gives the voter. A fresh address has none, and weight **zero** cannot vote. Reputation, not capital, decides who is heard. This holds only while each proposal's voting period stays within the NQG contract's power hold (7 days with stellar-membership): see [Keep proposals within the power hold](./membership.mdx#nqg-contract-weight).
 - On badge-based projects, weight comes from badges that maintainers grant to specific addresses. An address without badges still votes with weight **1**, so badge weights (500 000 and above) dominate by construction. Weight-1 votes take at most **500** of a proposal's 1,000 slots, so fresh addresses cannot fill a proposal and leave badge holders out.
 
-:::warning[Token-weighted proposals are not Sybil-resistant]
+:::warning[Token voting is the linked contract's job]
 
-Only a maintainer can create a token-based proposal, and never on a project with an NQG contract. The contract then only checks the voter's **current** balance. Tokens are not locked and no snapshot is taken, so the same tokens can be moved to a new address and voted again, up to the 1,000-vote cap. Treat token-weighted results as advisory, and use NQG or badge weight for binding decisions. Escrow or balance snapshots are needed before token weight can be relied on.
+Tansu does not count tokens. A project votes by token weight by linking, as its [NQG contract](./membership.mdx#token-voting), a contract that returns that weight. Tansu reads the weight when a ballot is cast and keeps no snapshot, so whether token weight resists Sybils depends on that contract alone: one that returns the **current** balance lets the same tokens be moved to a new address and voted again, up to the 1,000-vote cap. It needs its own escrow or balance snapshots before its weight can decide anything.
 
 :::
 
@@ -553,9 +553,7 @@ Custom quorum logic (percentage, thresholds…) can be built off-chain before de
 
 **Badge-based proposals:** Any authenticated Stellar address can vote with a minimum weight of 1 (the `Default` badge), within the 500 slots open to weight-1 votes. Registered members with assigned badges can vote with higher weights up to their `get_max_weight` value. See [Membership & Badges](./membership.mdx) for badge weights and the NQG-weighted project.
 
-**Token-based proposals:** Created by a maintainer only. Any address holding the proposal's token can vote. Vote `weight` is in **whole token units** (the contract checks `weight * 10^decimals` against the voter's current balance). Badge validation is skipped.
-
-**NQG-weighted project:** When a maintainer has set an NQG contract on the project (`set_nqg_contract`), `get_max_weight` returns that contract's `get_voting_power(voter)`, and badges are not used. This is a project-level setting, not a separate proposal flag like `token_contract`.
+**NQG-weighted project:** When a maintainer has set an NQG contract on the project (`set_nqg_contract`), `get_max_weight` returns that contract's `get_voting_power(voter)`, and badges are not used. It is a project-level setting: every proposal of the project uses it. This is also how a project votes by token weight: see [Token voting](./membership.mdx#token-voting).
 
 All voters must:
 

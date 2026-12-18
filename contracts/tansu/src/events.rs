@@ -85,7 +85,6 @@ pub struct ProposalCreated {
     pub proposer: Address,
     pub voting_ends_at: u64,
     pub public_voting: bool,
-    pub token_contract: Option<Address>,
     pub execute_delay: u64, // Effective timelock snapshotted for this proposal
 }
 

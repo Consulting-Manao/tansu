@@ -12,7 +12,7 @@ Tansu complements **git forges** (GitHub, GitLab, Codeberg, Gitea, Bitbucket, Ra
 
 - **On-chain project registration**: Projects are registered and tracked on Stellar, with commit hashes and metadata verifiable by anyone.
 - **Decentralized Autonomous Organization (DAO)**: Every project gets its own DAO, enabling maintainers and contributors to propose, vote, and execute decisions transparently.
-- **Flexible voting weight**: Badges by default; optional token-weighted proposals; NQG contract scores for the SCF Public Goods deployment.
+- **Flexible voting weight**: Badges by default, or the weights of a contract the project links: NQG scores for the SCF Public Goods deployment, or token balances computed by a contract of the project's choosing.
 - **Code finality**: Maintainers attest commits and supply-chain evidence (SBOMs, CVE scans), and a release becomes final once enough of them have.
 - **Spam and Sybil resistance**: A 5 XLM deposit to register a project or create a proposal; votes count for earned weight, not for how many addresses someone controls.
 - **Open, auditable governance**: All actions—adding maintainers, updating metadata, voting—are recorded on-chain.

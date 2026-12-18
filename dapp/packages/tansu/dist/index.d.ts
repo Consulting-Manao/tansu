@@ -76,7 +76,6 @@ export interface Proposal {
 }
 export interface VoteData {
   public_voting: boolean;
-  token_contract: Option<string>;
   votes: Array<Vote>;
   voting_ends_at: u64;
 }
@@ -381,9 +380,8 @@ export interface Client {
    * For public votes, the choice and weight are visible. For anonymous votes, only
    * the weight is visible, and the choice is encrypted.
    *
-   * Badge-based proposals cap weight by membership badges. Token-based
-   * proposals require `weight` (whole tokens) not to exceed the voter's
-   * current token balance. Votes of weight 1 take at most
+   * The weight is capped by the voter's `get_max_weight`: their badges, or
+   * what the project's NQG contract gives. Votes of weight 1 take at most
    * `MAX_DEFAULT_WEIGHT_VOTES` of the `MAX_VOTES_PER_PROPOSAL` slots.
    *
    * # Arguments
@@ -398,7 +396,9 @@ export interface Client {
    *
    * # Panics
    * * If the comment's CID is not 32 to 64 characters long
-   * * If the voter has alre
+   * * If the voter has already voted
+   * * If the voting period has ended
+   * * If
    */
   vote: (
     {
@@ -636,8 +636,6 @@ export interface Client {
    * * `ipfs` - IPFS content identifier describing the proposal
    * * `voting_ends_at` - UNIX timestamp when voting ends
    * * `public_voting` - Whether voting is public or anonymous
-   * * [`Option<token_contract>`] - token contract for token-based voting;
-   * only a maintainer sets one, and never on a project weighted by NQG
    * * [`Option<Vec<OutcomeContract>>`] - at most three outcome contracts,
    * for Approved, Rejected and Cancelled, run by the executor
    *
@@ -647,7 +645,7 @@ export interface Client {
    * # Panics
    * * If the title is too long
    * * If the voting period is invalid
-   * * If the project doesn't
+   * * If the project doesn't exist
    */
   create_proposal: (
     {
@@ -657,7 +655,6 @@ export interface Client {
       ipfs,
       voting_ends_at,
       public_voting,
-      token_contract,
       outcome_contracts,
     }: {
       proposer: string;
@@ -666,7 +663,6 @@ export interface Client {
       ipfs: string;
       voting_ends_at: u64;
       public_voting: boolean;
-      token_contract: Option<string>;
       outcome_contracts: Option<Array<OutcomeContract>>;
     },
     options?: MethodOptions,

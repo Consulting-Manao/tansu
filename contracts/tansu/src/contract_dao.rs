@@ -169,8 +169,6 @@ impl DaoTrait for Tansu {
     /// * `ipfs` - IPFS content identifier describing the proposal
     /// * `voting_ends_at` - UNIX timestamp when voting ends
     /// * `public_voting` - Whether voting is public or anonymous
-    /// * [`Option<token_contract>`] - token contract for token-based voting;
-    ///   only a maintainer sets one, and never on a project weighted by NQG
     /// * [`Option<Vec<OutcomeContract>>`] - at most three outcome contracts,
     ///   for Approved, Rejected and Cancelled, run by the executor
     ///
@@ -190,7 +188,6 @@ impl DaoTrait for Tansu {
         ipfs: String,
         voting_ends_at: u64,
         public_voting: bool,
-        token_contract: Option<Address>,
         outcome_contracts: Option<Vec<types::OutcomeContract>>,
     ) -> u32 {
         Tansu::require_not_paused(env.clone());
@@ -221,24 +218,6 @@ impl DaoTrait for Tansu {
 
         // proposers deposit a collateral
         proposer.require_auth();
-
-        // The token decides every vote weight of the proposal, so only a
-        // maintainer picks one, and never over a project weighted by NQG.
-        if token_contract.is_some() {
-            let project: types::Project = env
-                .storage()
-                .persistent()
-                .get(&types::ProjectKey::Key(project_key.clone()))
-                .unwrap_or_else(|| panic_with_error!(&env, &errors::ContractErrors::InvalidKey));
-            if !project.maintainers.contains(&proposer)
-                || env
-                    .storage()
-                    .persistent()
-                    .has(&types::ProjectKey::Nqg(project_key.clone()))
-            {
-                panic_with_error!(&env, &errors::ContractErrors::UnauthorizedSigner);
-            }
-        }
 
         let token_stellar = token::StellarAssetClient::new(
             &env,
@@ -315,7 +294,6 @@ impl DaoTrait for Tansu {
         let vote_data = types::VoteData {
             voting_ends_at,
             public_voting,
-            token_contract: token_contract.clone(),
             votes: Vec::new(&env),
         };
         let proposal = types::Proposal {
@@ -415,7 +393,6 @@ impl DaoTrait for Tansu {
             proposer,
             voting_ends_at,
             public_voting,
-            token_contract: token_contract.clone(),
             execute_delay,
         }
         .publish(&env);
@@ -479,9 +456,7 @@ impl DaoTrait for Tansu {
             types::Vote::PublicVote(vote_choice) => vote_choice.weight,
             types::Vote::AnonymousVote(vote_choice) => vote_choice.weight,
         };
-        if proposal.vote_data.token_contract.is_none()
-            && vote_weight == types::Badge::Default as u32
-        {
+        if vote_weight == types::Badge::Default as u32 {
             let key = types::ProjectKey::DefaultVotes(project_key.clone(), proposal_id);
             let default_votes: u32 = env.storage().persistent().get(&key).unwrap_or(0);
             env.storage()
@@ -689,9 +664,8 @@ impl DaoTrait for Tansu {
     /// For public votes, the choice and weight are visible. For anonymous votes, only
     /// the weight is visible, and the choice is encrypted.
     ///
-    /// Badge-based proposals cap weight by membership badges. Token-based
-    /// proposals require `weight` (whole tokens) not to exceed the voter's
-    /// current token balance. Votes of weight 1 take at most
+    /// The weight is capped by the voter's `get_max_weight`: their badges, or
+    /// what the project's NQG contract gives. Votes of weight 1 take at most
     /// `MAX_DEFAULT_WEIGHT_VOTES` of the `MAX_VOTES_PER_PROPOSAL` slots.
     ///
     /// # Arguments
@@ -811,38 +785,21 @@ impl DaoTrait for Tansu {
             types::Vote::AnonymousVote(vote_choice) => &vote_choice.weight,
         };
 
-        // Badge-based: weight capped by badges. Token-based: weight is whole
-        // tokens and must not exceed current balance.
-        match &proposal.vote_data.token_contract {
-            Some(token_contract) => {
-                let token_client = token::TokenClient::new(&env, token_contract);
-                let required = 10_i128
-                    .checked_pow(token_client.decimals())
-                    .and_then(|unit| unit.checked_mul(*vote_weight as i128));
-                match required {
-                    Some(required)
-                        if *vote_weight != 0 && required <= token_client.balance(vote_address) => {}
-                    _ => panic_with_error!(&env, &errors::ContractErrors::VoterWeight),
-                }
+        let voter_max_weight = <Tansu as MembershipTrait>::get_max_weight(
+            env.clone(),
+            project_key.clone(),
+            vote_address.clone(),
+        );
+        if *vote_weight == 0 || *vote_weight > voter_max_weight {
+            panic_with_error!(&env, &errors::ContractErrors::VoterWeight);
+        }
+        if *vote_weight == types::Badge::Default as u32 {
+            let key = types::ProjectKey::DefaultVotes(project_key.clone(), proposal_id);
+            let default_votes: u32 = env.storage().persistent().get(&key).unwrap_or(0);
+            if default_votes >= MAX_DEFAULT_WEIGHT_VOTES {
+                panic_with_error!(&env, &errors::ContractErrors::VoteLimitExceeded);
             }
-            None => {
-                let voter_max_weight = <Tansu as MembershipTrait>::get_max_weight(
-                    env.clone(),
-                    project_key.clone(),
-                    vote_address.clone(),
-                );
-                if *vote_weight == 0 || *vote_weight > voter_max_weight {
-                    panic_with_error!(&env, &errors::ContractErrors::VoterWeight);
-                }
-                if *vote_weight == types::Badge::Default as u32 {
-                    let key = types::ProjectKey::DefaultVotes(project_key.clone(), proposal_id);
-                    let default_votes: u32 = env.storage().persistent().get(&key).unwrap_or(0);
-                    if default_votes >= MAX_DEFAULT_WEIGHT_VOTES {
-                        panic_with_error!(&env, &errors::ContractErrors::VoteLimitExceeded);
-                    }
-                    env.storage().persistent().set(&key, &(default_votes + 1));
-                }
-            }
+            env.storage().persistent().set(&key, &(default_votes + 1));
         }
 
         // Record the vote as a temporary entry, paid until BALLOT_GRACE after

@@ -1,6 +1,6 @@
 # Terms of Service - Tansu
 
-**Last Updated: 7 November 2026**
+**Last Updated: 18 December 2026**
 
 ## 1. Introduction
 
@@ -42,7 +42,7 @@ To help you understand these Terms, we've defined key terms used throughout this
 
 **Stellar Network**: The decentralized blockchain network on which Tansu operates.
 
-**Voting Weight**: The influence a member has in governance decisions, determined by badges (default), token balance (token-weighted proposals), or NQG scores (SCF Public Goods project).
+**Voting Weight**: The influence a member has in governance decisions, determined by badges (default) or, on a project whose maintainers link a weight contract, by that contract (such as NQG scores for the SCF Public Goods project).
 
 **Wallet**: A third-party application that manages Stellar accounts and private keys.
 

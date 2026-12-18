@@ -24,19 +24,12 @@ import {
 } from "../utils/anonymousVoting";
 import { encryptWithPublicKey } from "../utils/crypto";
 import { deriveProjectKey, projectKeyHex } from "../utils/projectKey";
-import {
-  modifyProposalFromContract,
-  parseContractOptionString,
-} from "../utils/utils";
+import { modifyProposalFromContract } from "../utils/utils";
 import { votingPowerQuery } from "./MemberService";
 import { anonymousConfigQuery } from "./ProjectService";
 import { queryClient } from "./queryClient";
 import { isNoCall } from "./ContractIntrospectionService";
 import { OUTCOMES } from "../utils/proposalOutcomes";
-import {
-  getTokenBalance,
-  tokenVoteWeightToContract,
-} from "./TokenBalanceService";
 import { decode, readEntry, readStorage, storageKey } from "./ledger";
 import {
   LandedUploadError,
@@ -474,7 +467,6 @@ export async function createProposal({
   votingEndsAt,
   publicVoting = true,
   outcomeContracts,
-  tokenContract,
   onProgress,
 }: {
   projectName: string;
@@ -484,8 +476,6 @@ export async function createProposal({
   publicVoting?: boolean;
   /** Contracts to call on execution: approved, rejected, cancelled. */
   outcomeContracts?: OutcomeContract[] | undefined;
-  /** A token for token-weighted voting (its SAC address). */
-  tokenContract?: string | undefined;
   onProgress?: (stage: TxStage) => void;
 }): Promise<{ id: number; cid: string }> {
   const upload = await packUpload(proposalFiles);
@@ -499,7 +489,6 @@ export async function createProposal({
     voting_ends_at: BigInt(votingEndsAt),
     public_voting: publicVoting,
     outcome_contracts: outcomeContracts,
-    token_contract: tokenContract,
   });
   const { result } = await sendTransaction(tx, {
     upload,
@@ -507,50 +496,6 @@ export async function createProposal({
     invalidate: [["proposals", projectKeyHex(projectName)]],
   });
   return { id: result, cid: upload.cid };
-}
-
-export interface VotingPowerResult {
-  maxWeight: number;
-  isTokenVoting: boolean;
-  tokenContract: string | null;
-  /** Whole-token balance from SAC (for display). */
-  tokenBalance?: number;
-  tokenDecimals?: number;
-}
-
-/**
- * The weight a voter may use: their token balance for a token-weighted
- * proposal, their badges' weight otherwise.
- */
-export async function getVotingPower(
-  projectName: string,
-  proposalId: number,
-  voterAddress?: string,
-): Promise<VotingPowerResult> {
-  const member = voterAddress ?? connectedAddress();
-  const proposal = await queryClient.query(
-    proposalQuery(projectName, proposalId),
-  );
-  if (!proposal) throw new Error("Proposal not found");
-
-  const tokenContract = parseContractOptionString(
-    proposal.vote_data.token_contract,
-  );
-  if (tokenContract) {
-    const tokenBalance = await getTokenBalance(tokenContract, member);
-    return {
-      maxWeight: tokenBalance.maxVoteWeight,
-      isTokenVoting: true,
-      tokenContract,
-      tokenBalance: tokenBalance.balanceInTokens,
-      tokenDecimals: tokenBalance.decimals,
-    };
-  }
-
-  const maxWeight = await queryClient.query(
-    votingPowerQuery(projectName, member),
-  );
-  return { maxWeight, isTokenVoting: false, tokenContract: null };
 }
 
 const VOTE_CHOICES: Record<VoteType, VoteChoice> = {
@@ -592,21 +537,9 @@ export async function vote(
   );
   if (!proposal) throw new Error("Proposal not found");
   const isPublicVoting = proposal.vote_data.public_voting;
-  const tokenContract = parseContractOptionString(
-    proposal.vote_data.token_contract,
-  );
 
-  // Badges: a u32 badge weight. Token: u32 whole-token units, which the
-  // contract checks against the balance.
   let weight: number;
-  if (tokenContract) {
-    const tokenBalance = await getTokenBalance(tokenContract, voter);
-    weight = tokenVoteWeightToContract(
-      customWeight ??
-        (tokenBalance.maxVoteWeight > 0 ? tokenBalance.maxVoteWeight : 1),
-    );
-    if (weight <= 0) throw new Error("Vote weight must be greater than zero");
-  } else if (customWeight !== undefined) {
+  if (customWeight !== undefined) {
     weight = customWeight;
   } else {
     const maxWeight = await queryClient

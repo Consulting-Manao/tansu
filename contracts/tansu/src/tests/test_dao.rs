@@ -50,7 +50,6 @@ fn proposal_flow() {
         &voting_ends_at,
         &true,
         &None,
-        &None,
     );
 
     // Verify proposal creation event
@@ -61,7 +60,6 @@ fn proposal_flow() {
         proposer: setup.grogu.clone(),
         voting_ends_at,
         public_voting: true,
-        token_contract: None,
         execute_delay: TIMELOCK_DELAY,
     };
 
@@ -183,7 +181,6 @@ fn scf_voting() {
         &voting_ends_at,
         &true,
         &None,
-        &None,
     );
 
     setup.contract.vote(
@@ -237,7 +234,6 @@ fn dao_basic_functionality() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
     assert_eq!(proposal_id, 0);
@@ -304,7 +300,6 @@ fn dao_anonymous() {
         &ipfs,
         &voting_ends_at,
         &false,
-        &None,
         &None,
     );
     assert_eq!(proposal_id, 0);
@@ -400,7 +395,6 @@ fn voting_errors() {
         &voting_ends_at,
         &true,
         &None,
-        &None,
     );
 
     // Start testing bad behaviours
@@ -415,7 +409,6 @@ fn voting_errors() {
             &ipfs,
             &voting_ends_at,
             &false,
-            &None,
             &None,
         )
         .unwrap_err()
@@ -434,7 +427,6 @@ fn voting_errors() {
         &ipfs,
         &voting_ends_at,
         &false,
-        &None,
         &None,
     );
 
@@ -646,7 +638,6 @@ fn proposal_execution() {
         &voting_ends_at,
         &true,
         &None,
-        &None,
     );
 
     // Add member with badge
@@ -721,7 +712,6 @@ fn proposal_revoke() {
         &voting_ends_at,
         &true,
         &None,
-        &None,
     );
 
     let kuiil = Address::generate(&setup.env);
@@ -788,7 +778,6 @@ fn proposal_revoke() {
         &voting_ends_at,
         &true,
         &None,
-        &None,
     );
     assert_eq!(next_id, proposal_id + 1);
     let page = setup.contract.get_dao(&id, &0);
@@ -832,7 +821,6 @@ fn veto_rejects_whatever_the_votes_are() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &Some(outcomes),
     );
     assert!(setup.token_stellar.balance(&setup.grogu) < balance_before);
@@ -958,7 +946,6 @@ fn veto_needs_no_tally_and_not_a_finished_proposal() {
         &voting_ends_at,
         &false,
         &None,
-        &None,
     );
     let public = setup.contract.create_proposal(
         &setup.grogu,
@@ -967,7 +954,6 @@ fn veto_needs_no_tally_and_not_a_finished_proposal() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
 
@@ -1019,7 +1005,6 @@ fn proposal_ids_have_no_cap() {
         &(1234567890 + 3600 * 24 * 2),
         &true,
         &None,
-        &None,
     );
     assert_eq!(proposal_id, 9000);
     let page = setup.contract.get_dao(&id, &1000);
@@ -1049,7 +1034,6 @@ fn voter_weight_validation() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
 
@@ -1175,7 +1159,6 @@ fn outcomes_execution() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &Some(outcome_contracts),
     );
 
@@ -1230,95 +1213,6 @@ fn outcomes_execution() {
 }
 
 #[test]
-fn token_based_proposal_flow() {
-    let setup = create_test_data();
-    let id = init_contract(&setup);
-
-    let title = String::from_str(&setup.env, "Token-based voting test");
-    let ipfs = String::from_str(
-        &setup.env,
-        "bafybeib6ioupho3p3pliusx7tgs7dvi6mpu2bwfhayj6w6ie44lo3vvc4i",
-    );
-    let voting_ends_at = setup.env.ledger().timestamp() + 3600 * 24 * 2;
-
-    // Record initial balances
-    let balance_proposer_init = setup.token_stellar.balance(&setup.grogu);
-    let balance_voter_init = setup.token_stellar.balance(&setup.mando);
-
-    // Create token-based proposal
-    let proposal_id = setup.contract.create_proposal(
-        &setup.grogu,
-        &id,
-        &title,
-        &ipfs,
-        &voting_ends_at,
-        &true,                                      // public_voting
-        &Some(setup.token_stellar.address.clone()), // token_contract
-        &None,
-    );
-
-    // Verify proposal was created with token_contract
-    let proposal = setup.contract.get_proposal(&id, &proposal_id);
-    assert!(proposal.vote_data.token_contract.is_some());
-
-    // Check proposer balance decreased by PROPOSAL_COLLATERAL only
-    let balance_proposer_after_create = setup.token_stellar.balance(&setup.grogu);
-    let expected_proposer_deduction = 5 * 10_000_000; // PROPOSAL_COLLATERAL
-    assert_eq!(
-        balance_proposer_init - balance_proposer_after_create,
-        expected_proposer_deduction
-    );
-
-    // Vote with weight based on token balance
-    let vote_weight = 1000u32;
-    setup.contract.vote(
-        &setup.mando,
-        &id,
-        &proposal_id,
-        &Vote::PublicVote(PublicVote {
-            address: setup.mando.clone(),
-            weight: vote_weight,
-            vote_choice: VoteChoice::Approve,
-        }),
-        &None,
-    );
-
-    let balance_voter_after_vote = setup.token_stellar.balance(&setup.mando);
-    assert_eq!(balance_voter_init, balance_voter_after_vote);
-
-    // Move time forward to end voting period
-    setup
-        .env
-        .ledger()
-        .set_timestamp(voting_ends_at + TIMELOCK_DELAY + 1);
-
-    // Execute the proposal
-    let vote_result = setup
-        .contract
-        .execute(&setup.mando, &id, &proposal_id, &None, &None);
-    assert_eq!(vote_result, ProposalStatus::Approved);
-
-    // Proposer gets back PROPOSAL_COLLATERAL; voter was never locked
-    let balance_proposer_final = setup.token_stellar.balance(&setup.grogu);
-    let balance_voter_final = setup.token_stellar.balance(&setup.mando);
-    assert_eq!(balance_proposer_final, balance_proposer_init);
-    assert_eq!(balance_voter_final, balance_voter_init);
-}
-
-#[test]
-fn token_based_get_max_weight() {
-    let setup = create_test_data();
-    let id = init_contract(&setup);
-
-    // For token-based proposals, get_max_weight returns badge-based weight.
-    // Token balance validation happens in vote() without locking.
-    let max_weight = setup.contract.get_max_weight(&id, &setup.mando);
-
-    // Should return default badge weight (1) since no badges assigned
-    assert_eq!(max_weight, 1);
-}
-
-#[test]
 fn badge_based_get_max_weight_still_works() {
     let setup = create_test_data();
     let id = init_contract(&setup);
@@ -1355,7 +1249,6 @@ fn conflict_of_interest_flow() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
 
@@ -1503,7 +1396,6 @@ fn remove_vote_public_flips_outcome() {
         &voting_ends_at,
         &true,
         &None,
-        &None,
     );
 
     // Auth check: outsider cannot remove a vote
@@ -1635,7 +1527,6 @@ fn remove_vote_anonymous_flips_outcome() {
         &voting_ends_at,
         &false,
         &None,
-        &None,
     );
 
     let kuiil_vote = Vote::AnonymousVote(AnonymousVote {
@@ -1755,7 +1646,6 @@ fn min_voting_period_override_applies_to_create_proposal() {
             &two_days_out,
             &true,
             &None,
-            &None,
         )
         .unwrap_err()
         .unwrap();
@@ -1770,7 +1660,6 @@ fn min_voting_period_override_applies_to_create_proposal() {
         &prop_ipfs,
         &eight_days_out,
         &true,
-        &None,
         &None,
     );
 }
@@ -1819,7 +1708,6 @@ fn execute_delay_override_applies_to_execute() {
         &prop_ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
 
@@ -1914,7 +1802,6 @@ fn update_config_min_voting_period_applies_to_new_proposals() {
             &two_days_out,
             &true,
             &None,
-            &None,
         )
         .unwrap_err()
         .unwrap();
@@ -1942,7 +1829,6 @@ fn update_config_min_voting_period_applies_to_new_proposals() {
             &two_days_out,
             &true,
             &None,
-            &None,
         )
         .unwrap_err()
         .unwrap();
@@ -1961,7 +1847,6 @@ fn update_config_min_voting_period_applies_to_new_proposals() {
         &prop_ipfs,
         &two_days_out,
         &true,
-        &None,
         &None,
     );
 }
@@ -2011,7 +1896,6 @@ fn execute_delay_snapshot_shields_in_flight_proposals() {
         &voting_ends_at,
         &true,
         &None,
-        &None,
     );
 
     // Lengthen the delay after proposal A exists; proposal B inherits it.
@@ -2033,7 +1917,6 @@ fn execute_delay_snapshot_shields_in_flight_proposals() {
         &prop_ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
 
@@ -2124,9 +2007,9 @@ fn execute_delay_loosening_waits_out_notice() {
     // Proposal A is created while the update is still pending: no snapshot,
     // so it keeps the global 24h delay.
     let ends_a = t0 + 3 * 24 * 3600;
-    let proposal_a = setup.contract.create_proposal(
-        &proposer, &id, &title, &prop_ipfs, &ends_a, &true, &None, &None,
-    );
+    let proposal_a = setup
+        .contract
+        .create_proposal(&proposer, &id, &title, &prop_ipfs, &ends_a, &true, &None);
     setup.contract.vote(
         &setup.mando,
         &id,
@@ -2142,9 +2025,9 @@ fn execute_delay_loosening_waits_out_notice() {
     // Past the 48h notice window: proposal B picks up the 60s delay.
     setup.env.ledger().set_timestamp(t0 + 2 * 24 * 3600 + 10);
     let ends_b = setup.env.ledger().timestamp() + 24 * 3600;
-    let proposal_b = setup.contract.create_proposal(
-        &proposer, &id, &title, &prop_ipfs, &ends_b, &true, &None, &None,
-    );
+    let proposal_b = setup
+        .contract
+        .create_proposal(&proposer, &id, &title, &prop_ipfs, &ends_b, &true, &None);
     setup.contract.vote(
         &setup.mando,
         &id,
@@ -2199,7 +2082,6 @@ fn large_proposal_does_not_block_the_next_one() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &Some(vec![env, large]),
     );
 
@@ -2211,7 +2093,6 @@ fn large_proposal_does_not_block_the_next_one() {
         &ipfs,
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
     assert_eq!(second, first + 1);
@@ -2240,7 +2121,6 @@ fn at_most_three_outcomes() {
             ),
             &(env.ledger().timestamp() + 3600 * 24 * 2),
             &true,
-            &None,
             &Some(vec![
                 env,
                 outcome.clone(),
@@ -2270,7 +2150,6 @@ fn weight_one_votes_take_at_most_half_the_slots() {
         ),
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
     let approve = |voter: &Address, weight: u32| {
@@ -2338,7 +2217,6 @@ fn a_proposal_takes_at_most_a_thousand_votes() {
         &(env.ledger().timestamp() + 3600 * 24 * 2),
         &true,
         &None,
-        &None,
     );
     let approve = |voter: &Address| {
         Vote::PublicVote(PublicVote {
@@ -2364,74 +2242,7 @@ fn a_proposal_takes_at_most_a_thousand_votes() {
     assert_eq!(err, ContractErrors::VoteLimitExceeded.into());
 }
 
-mod odd_token {
-    use soroban_sdk::{Address, Env, contract, contractimpl};
-
-    /// A token reporting more decimals than i128 can hold.
-    #[contract]
-    pub struct OddToken;
-    #[contractimpl]
-    impl OddToken {
-        pub fn decimals(_e: &Env) -> u32 {
-            39
-        }
-        pub fn balance(_e: &Env, _id: Address) -> i128 {
-            i128::MAX
-        }
-    }
-}
-
 const PROPOSAL_IPFS: &str = "bafybeib6ioupho3p3pliusx7tgs7dvi6mpu2bwfhayj6w6ie44lo3vvc4i";
-
-#[test]
-fn token_proposals_are_for_maintainers_and_not_nqg_projects() {
-    let setup = create_test_data();
-    let id = init_contract(&setup);
-    let env = &setup.env;
-    let token = env.register(odd_token::OddToken, ());
-    let outsider = Address::generate(env);
-    setup.token_stellar.mint(&outsider, &(1_000 * 10_000_000));
-    let ends = env.ledger().timestamp() + 3600 * 24 * 2;
-    let create = |proposer: &Address| {
-        setup.contract.try_create_proposal(
-            proposer,
-            &id,
-            &String::from_str(env, "Token Proposal"),
-            &String::from_str(env, PROPOSAL_IPFS),
-            &ends,
-            &true,
-            &Some(token.clone()),
-            &None,
-        )
-    };
-
-    let err = create(&outsider).unwrap_err().unwrap();
-    assert_eq!(err, ContractErrors::UnauthorizedSigner.into());
-
-    // a maintainer can, and a vote with an overflowing unit is refused
-    let proposal_id = create(&setup.grogu).unwrap().unwrap();
-    let err = setup
-        .contract
-        .try_vote(
-            &setup.mando,
-            &id,
-            &proposal_id,
-            &Vote::PublicVote(PublicVote {
-                address: setup.mando.clone(),
-                weight: 1,
-                vote_choice: VoteChoice::Approve,
-            }),
-            &None,
-        )
-        .unwrap_err()
-        .unwrap();
-    assert_eq!(err, ContractErrors::VoterWeight.into());
-
-    // not on a project weighted by NQG
-    super::test_utils::set_nqg(&setup, &id);
-    let err = create(&setup.grogu).unwrap_err().unwrap();
-    assert_eq!(err, ContractErrors::UnauthorizedSigner.into());
-}
 
 #[test]
 fn proof_needs_three_tallies_and_seeds() {
@@ -2448,7 +2259,6 @@ fn proof_needs_three_tallies_and_seeds() {
         &String::from_str(env, PROPOSAL_IPFS),
         &(env.ledger().timestamp() + 3600 * 24 * 2),
         &false,
-        &None,
         &None,
     );
     let proposal = setup.contract.get_proposal(&id, &proposal_id);
@@ -2476,7 +2286,6 @@ fn anonymous_ballot_strings_are_bounded() {
         &String::from_str(env, PROPOSAL_IPFS),
         &(env.ledger().timestamp() + 3600 * 24 * 2),
         &false,
-        &None,
         &None,
     );
     let commitments = setup.contract.build_commitments_from_votes(
@@ -2535,7 +2344,6 @@ fn ballots_expire_after_the_grace_period() {
         ),
         &voting_ends_at,
         &false,
-        &None,
         &None,
     );
 
@@ -2649,7 +2457,6 @@ fn removed_voter_can_vote_again() {
         &voting_ends_at,
         &true,
         &None,
-        &None,
     );
 
     let vote = |choice| {
@@ -2702,7 +2509,6 @@ fn vote_with_a_comment() {
         ),
         &voting_ends_at,
         &true,
-        &None,
         &None,
     );
     let comment = Some(String::from_str(
@@ -2827,7 +2633,6 @@ fn seeds_are_scalars_summed_modulo_the_group_order() {
         &voting_ends_at,
         &false,
         &None,
-        &None,
     );
 
     // the order of the BLS12-381 group
@@ -2907,7 +2712,6 @@ fn outsider_proposal(setup: &super::test_utils::TestSetup, id: &soroban_sdk::Byt
         ),
         &(setup.env.ledger().timestamp() + 3600 * 24 * 2),
         &true,
-        &None,
         &None,
     )
 }
@@ -3026,4 +2830,83 @@ fn early_quorum_follows_live_maintainers_and_ballots() {
         .unwrap_err()
         .unwrap();
     assert_eq!(err, ContractErrors::ProposalVotingTime.into());
+}
+
+/// Proposals stored before token voting was removed keep a `token_contract`
+/// key in their `vote_data`. They still read, take and lose votes, and
+/// execute, on badge weights.
+#[test]
+fn proposal_stored_with_a_token_contract_still_runs() {
+    use soroban_sdk::{Map, Val};
+
+    let setup = create_test_data();
+    let id = init_contract(&setup);
+    let env = &setup.env;
+    let voting_ends_at = env.ledger().timestamp() + 3600 * 24 * 2;
+    let proposal_id = setup.contract.create_proposal(
+        &setup.grogu,
+        &id,
+        &String::from_str(env, "Old token proposal"),
+        &String::from_str(env, PROPOSAL_IPFS),
+        &voting_ends_at,
+        &true,
+        &None,
+    );
+
+    // write the entry back as the old contract stored it
+    let key = ProjectKey::Proposal(id.clone(), proposal_id);
+    env.as_contract(&setup.contract_id, || {
+        let storage = env.storage().persistent();
+        let mut proposal: Map<Symbol, Val> = storage.get(&key).unwrap();
+        let vote_data_key = Symbol::new(env, "vote_data");
+        let mut vote_data: Map<Symbol, Val> =
+            proposal.get(vote_data_key.clone()).unwrap().into_val(env);
+        vote_data.set(
+            Symbol::new(env, "token_contract"),
+            setup.token_stellar.address.clone().into_val(env),
+        );
+        proposal.set(vote_data_key, vote_data.into_val(env));
+        storage.set(&key, &proposal);
+        let stored: Map<Symbol, Val> = storage.get(&key).unwrap();
+        let vote_data: Map<Symbol, Val> = stored
+            .get(Symbol::new(env, "vote_data"))
+            .unwrap()
+            .into_val(env);
+        assert!(vote_data.contains_key(Symbol::new(env, "token_contract")));
+    });
+
+    let approve = |weight: u32| {
+        Vote::PublicVote(PublicVote {
+            address: setup.mando.clone(),
+            weight,
+            vote_choice: VoteChoice::Approve,
+        })
+    };
+    // badge weight, not tokens: mando holds XLM but only the Default badge
+    let err = setup
+        .contract
+        .try_vote(&setup.mando, &id, &proposal_id, &approve(1_000), &None)
+        .unwrap_err()
+        .unwrap();
+    assert_eq!(err, ContractErrors::VoterWeight.into());
+    setup
+        .contract
+        .vote(&setup.mando, &id, &proposal_id, &approve(1), &None);
+    setup
+        .contract
+        .remove_vote(&setup.grogu, &id, &proposal_id, &setup.mando);
+    setup
+        .contract
+        .vote(&setup.mando, &id, &proposal_id, &approve(1), &None);
+
+    env.ledger()
+        .set_timestamp(voting_ends_at + TIMELOCK_DELAY + 1);
+    let status = setup
+        .contract
+        .execute(&setup.grogu, &id, &proposal_id, &None, &None);
+    assert_eq!(status, ProposalStatus::Approved);
+    assert_eq!(
+        setup.contract.get_proposal(&id, &proposal_id).status,
+        ProposalStatus::Approved
+    );
 }

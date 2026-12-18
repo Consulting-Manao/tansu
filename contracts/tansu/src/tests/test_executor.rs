@@ -119,7 +119,6 @@ fn outcome_cannot_spend_tansu_collateral() {
         &String::from_str(env, IPFS),
         &ends,
         &true,
-        &None,
         &Some(vec![env, empty.clone(), empty, outcome]),
     );
     let held = token::TokenClient::new(env, &collateral).balance(&setup.contract_id);
@@ -191,7 +190,6 @@ fn manager_authorization_reaches_the_target_through_the_executor() {
         &String::from_str(env, IPFS),
         &ends,
         &true,
-        &None,
         &Some(vec![env, outcome]),
     );
     setup.contract.vote(

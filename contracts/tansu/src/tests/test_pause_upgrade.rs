@@ -394,7 +394,6 @@ fn test_admin_revokes_while_paused() {
         &(setup.env.ledger().timestamp() + 3600 * 24 * 2),
         &true,
         &None,
-        &None,
     );
     setup.contract.pause(&setup.contract_admin, &true);
 

@@ -26,8 +26,6 @@ export interface Proposal {
   voting_ends_at: number;
   voteStatus: VoteStatus;
   outcome_contracts?: OutcomeContract[] | null; // Array of [approved, rejected, cancelled] contracts
-  /** Set when proposal uses token-weighted voting (SAC contract address). */
-  tokenContract?: string | null;
   discussionIpfs?: string | null;
 }
 
@@ -43,7 +41,6 @@ export interface ProposalView {
   voteStatus: VoteStatus;
   /** Who voted: on a list, read without the ballots. */
   voters: string[];
-  tokenContract?: string | null;
 }
 
 export enum VoteType {

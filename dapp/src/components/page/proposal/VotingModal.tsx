@@ -6,11 +6,11 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ballotsExpireAt,
   executeDelayQuery,
-  getVotingPower,
   MAX_VOTE_COMMENT,
   proposalSummaryQuery,
   vote,
 } from "../../../service/ProposalService";
+import { votingPowerQuery } from "../../../service/MemberService";
 import { queryClient } from "../../../service/queryClient";
 import type { LandedUploadError } from "../../../service/TxService";
 import VoteCommentField from "./VoteCommentField";
@@ -47,8 +47,6 @@ const VotingModal: React.FC<VotersModalProps> = ({
   const [voteError, setVoteError] = useState<string | null>(null);
   const [maxWeight, setMaxWeight] = useState<number>(0);
   const [selectedWeight, setSelectedWeight] = useState<number>(0);
-  const [isTokenVoting, setIsTokenVoting] = useState(false);
-  const [tokenBalance, setTokenBalance] = useState<number>(0);
   const [voteReceipt, setVoteReceipt] = useState<
     import("types/proposal").VoteReceipt | null
   >(null);
@@ -77,13 +75,10 @@ const VotingModal: React.FC<VotersModalProps> = ({
     if (!isLoading) onClose();
   };
 
-  const insufficientPowerMessage = isTokenVoting
-    ? "You don't have any balance of the voting token to cast a vote."
-    : "You don't have the required minimal voting power to cast a vote.";
+  const insufficientPowerMessage =
+    "You don't have the required minimal voting power to cast a vote.";
 
-  const votingPowerLabel = isTokenVoting
-    ? `${selectedWeight.toLocaleString()} / ${tokenBalance.toLocaleString()} tokens`
-    : `${selectedWeight.toLocaleString()} / ${maxWeight.toLocaleString()}`;
+  const votingPowerLabel = `${selectedWeight.toLocaleString()} / ${maxWeight.toLocaleString()}`;
 
   useEffect(() => {
     let ignore = false;
@@ -93,14 +88,14 @@ const VotingModal: React.FC<VotersModalProps> = ({
         const publicKey = loadedPublicKey();
         if (!publicKey || proposalId === undefined) return;
 
-        const power = await getVotingPower(projectName, proposalId, publicKey);
+        const power = await queryClient.query(
+          votingPowerQuery(projectName, publicKey),
+        );
 
         if (!ignore) {
-          setIsTokenVoting(power.isTokenVoting);
-          setMaxWeight(power.maxWeight);
-          setSelectedWeight(power.maxWeight);
-          setTokenBalance(power.isTokenVoting ? (power.tokenBalance ?? 0) : 0);
-          if (power.maxWeight <= 0) {
+          setMaxWeight(power);
+          setSelectedWeight(power);
+          if (power <= 0) {
             setVoteError(insufficientPowerMessage);
           } else {
             setVoteError(null);
@@ -110,12 +105,10 @@ const VotingModal: React.FC<VotersModalProps> = ({
         if (!ignore) {
           setMaxWeight(0);
           setSelectedWeight(0);
-          setTokenBalance(0);
-          setIsTokenVoting(false);
           setVoteError(
             err instanceof Error
               ? errorMessage(err)
-              : "Failed to load voting power. Check your wallet and token contract.",
+              : "Failed to load voting power. Check your wallet.",
           );
         }
       }
@@ -293,9 +286,7 @@ const VotingModal: React.FC<VotersModalProps> = ({
                 </p>
               ) : (
                 <p className="text-label text-ink-muted">
-                  {isTokenVoting
-                    ? "Slide to adjust how many tokens to use as vote weight"
-                    : "Slide to adjust your voting power"}
+                  Slide to adjust your voting power
                 </p>
               )}
             </div>
@@ -319,15 +310,7 @@ const VotingModal: React.FC<VotersModalProps> = ({
               Once submitted, your vote and its comment cannot be changed.
             </p>
             <p className="px-3 py-1 text-ui sm:text-body bg-sunken text-ink">
-              {isTokenVoting ? (
-                <>
-                  ℹ️ Token-based voting uses your current balance as the max
-                  weight ({selectedWeight.toLocaleString()} token
-                  {selectedWeight === 1 ? "" : "s"} selected).
-                </>
-              ) : (
-                <>ℹ️ Your voting weight is capped by your project badges.</>
-              )}
+              ℹ️ Your voting weight is capped by your project badges.
             </p>
           </div>
         </div>

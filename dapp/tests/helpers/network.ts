@@ -308,7 +308,6 @@ export async function createProposal(
     ipfs: pack.cid,
     voting_ends_at: BigInt(Math.floor(Date.now() / 1000) + endsIn),
     public_voting: publicVoting,
-    token_contract: undefined,
     outcome_contracts: outcomeContracts,
   });
   // The simulation returns the id the proposal gets: ids count up in each
