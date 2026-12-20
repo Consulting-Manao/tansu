@@ -1,10 +1,9 @@
 import { useStore } from "@nanostores/react";
-import cx from "classnames";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { projectQuery, useProjectConfig } from "@service/ProjectService";
 import { queryClient } from "@service/queryClient";
-import { Button, Skeleton } from "components/ui";
+import { Avatar, Button, Skeleton } from "components/ui";
 import { withErrorBoundary } from "components/utils/ErrorBoundary";
 import {
   convertGitHubLink,
@@ -122,28 +121,13 @@ const ProjectHead = () => {
   return (
     <Head>
       <div className="flex items-center gap-4 sm:gap-6">
-        {/* Logos are drawn for a light ground: their tile stays white. */}
-        <span
-          className={cx(
-            "flex size-14 shrink-0 items-center justify-center rounded-card shadow-float sm:size-24 sm:rounded-panel",
-            logo ? "bg-paper" : "bg-surface",
-          )}
-        >
-          {logo ? (
-            <img
-              src={logo}
-              alt=""
-              className="size-9 object-contain sm:size-16"
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="text-section font-extrabold text-ink sm:text-title"
-            >
-              {name.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-        </span>
+        <Avatar
+          src={logo || undefined}
+          fallback={name}
+          size="hero"
+          surface="surface"
+          elevated
+        />
         <div className="flex min-w-0 flex-col gap-1 sm:gap-2">
           {config?.organizationName && (
             <p className="font-mono text-label tracking-[0.08em] text-link uppercase">

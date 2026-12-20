@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { badgesQuery } from "@service/ProjectService";
 import { queryClient } from "@service/queryClient";
-import { Card, CardHeader, Loading } from "components/ui";
+import { Avatar, Card, CardHeader, Loading } from "components/ui";
 import { focusRing } from "components/ui/style";
 import { memberUrl } from "utils/urls";
 import { truncateMiddle } from "utils/utils";
@@ -25,12 +25,7 @@ export const Person = ({
     title={address}
     className={`flex w-full min-w-0 items-center gap-3 rounded-control p-2 text-ink no-underline hover:bg-sunken ${focusRing}`}
   >
-    <span
-      aria-hidden="true"
-      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft font-bold text-accent-ink"
-    >
-      {(handle || address).slice(0, 1).toUpperCase()}
-    </span>
+    <Avatar kind="member" size="sm" fallback={handle || address} />
     <span className="flex min-w-0 flex-col">
       {handle && <span className="truncate font-semibold">@{handle}</span>}
       <span className="truncate font-mono text-small text-ink-muted">

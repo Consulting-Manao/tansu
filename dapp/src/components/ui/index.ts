@@ -6,6 +6,7 @@
  * They inherit the font: a page sets `font-ui text-body text-ink` once on
  * its root (the kit page now, <body> once the shell moves).
  */
+export { Avatar, type AvatarKind, type AvatarSize } from "./Avatar";
 export { Badge, type BadgeTone } from "./Badge";
 export {
   Button,

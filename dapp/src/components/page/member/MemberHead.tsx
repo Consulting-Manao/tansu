@@ -1,7 +1,7 @@
 import { useStore } from "@nanostores/react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { disconnect } from "@service/walletService";
-import { Button, CopyButton, ProofChip, Skeleton } from "components/ui";
+import { Avatar, Button, CopyButton, ProofChip, Skeleton } from "components/ui";
 import { withErrorBoundary } from "components/utils/ErrorBoundary";
 import { getIpfsBasicLink } from "utils/ipfsFunctions";
 import { clearIpfsMisses } from "utils/ipfsMissCache";
@@ -66,21 +66,16 @@ const MemberHead = () => {
       {children}
     </div>
   );
-  const initial = (letter: string) => (
-    <span
-      aria-hidden="true"
-      className="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent-soft text-section font-extrabold text-accent-ink sm:size-24 sm:text-title"
-    >
-      {letter}
-    </span>
-  );
-
   if (memberRead.isPending && address) {
-    return head(initial(""), "", <Skeleton className="h-5 w-1/2" />);
+    return head(
+      <Avatar kind="member" size="member-hero" fallback="" />,
+      "",
+      <Skeleton className="h-5 w-1/2" />,
+    );
   }
   if (!member) {
     return head(
-      initial("?"),
+      <Avatar kind="member" size="member-hero" fallback="?" />,
       "Not a member yet",
       <>
         <p className="text-band-muted">This address has not joined Tansu.</p>
@@ -97,16 +92,14 @@ const MemberHead = () => {
   }
 
   return head(
-    pictureUrl ? (
-      <img
-        src={pictureUrl}
-        alt=""
-        onError={onPictureError}
-        className="size-16 shrink-0 rounded-full object-cover shadow-float sm:size-24"
-      />
-    ) : (
-      initial(profileRead.isLoading ? "" : name.slice(0, 1).toUpperCase())
-    ),
+    <Avatar
+      kind="member"
+      size="member-hero"
+      src={pictureUrl || undefined}
+      fallback={profileRead.isLoading ? "" : name}
+      elevated={!!pictureUrl}
+      onError={onPictureError}
+    />,
     name,
     <>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

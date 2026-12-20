@@ -128,3 +128,15 @@ test("an upload that failed after the transaction landed can be tried again", as
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("transparent logos pick a contrasting tile", async ({ page }) => {
+  const toneFor = (alt: string) =>
+    page
+      .locator("[data-image-tone]")
+      .filter({ has: page.getByAltText(alt) })
+      .getAttribute("data-image-tone");
+  await expect.poll(() => toneFor("Light transparent logo")).toBe("dark");
+  await expect.poll(() => toneFor("Dark transparent logo")).toBe("light");
+  await expect.poll(() => toneFor("Color transparent logo")).toBe("default");
+  await expect.poll(() => toneFor("Opaque logo")).toBe("default");
+});

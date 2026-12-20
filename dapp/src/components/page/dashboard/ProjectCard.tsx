@@ -1,4 +1,4 @@
-import { Skeleton } from "components/ui";
+import { Avatar, Skeleton } from "components/ui";
 import { focusRing } from "components/ui/style";
 import {
   convertGitHubLink,
@@ -55,21 +55,18 @@ const ProjectCard = ({
       className="project-card relative flex h-full flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-raise transition-shadow hover:shadow-float sm:p-6"
       aria-busy={isMetadataLoading || undefined}
     >
-      <span className="flex size-14 shrink-0 items-center justify-center rounded-card bg-sunken">
-        {!config.logoImageLink && isMetadataLoading ? (
-          <Skeleton className="size-9 rounded-control" />
-        ) : (
-          <img
-            src={
-              config.logoImageLink
-                ? convertGitHubLink(config.logoImageLink)
-                : "/fallback-image.jpg"
-            }
-            alt=""
-            className="thumbnail size-9 rounded-control object-contain"
-          />
-        )}
-      </span>
+      <Avatar
+        src={
+          config.logoImageLink
+            ? convertGitHubLink(config.logoImageLink)
+            : undefined
+        }
+        fallbackSrc="/fallback-image.jpg"
+        fallback={config.projectName}
+        loading={!config.logoImageLink && isMetadataLoading}
+        size="md"
+        imageClassName="thumbnail"
+      />
       <a
         href={projectUrl(config.projectName)}
         className={`flex flex-col gap-1 no-underline after:absolute after:inset-0 after:rounded-card focus-visible:outline-none ${focusRing.replaceAll("focus-visible:", "focus-visible:after:")}`}
