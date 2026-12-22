@@ -10,7 +10,7 @@ import {
 } from "@service/ProjectService";
 import { queryClient } from "@service/queryClient";
 import type { Project } from "../../../../packages/tansu";
-import { Button, Dialog, Input } from "components/ui";
+import { Button, Dialog, Input, type ButtonSize } from "components/ui";
 
 /** The contract's limit. */
 const MAX_SUB_PROJECTS = 10;
@@ -20,7 +20,15 @@ const MAX_SUB_PROJECTS = 10;
  * them all, so the dialog starts from the chain, and keeps them by key: one
  * whose name cannot be read stays. One added must exist.
  */
-const ManageSubProjectsModal = ({ project }: { project: Project }) => {
+const ManageSubProjectsModal = ({
+  project,
+  size,
+  block,
+}: {
+  project: Project;
+  size?: ButtonSize;
+  block?: boolean;
+}) => {
   // The list being edited, by key in hex; `null` while it is read.
   const [keys, setKeys] = useState<string[] | null>(null);
   const reads = useQueries(
@@ -120,7 +128,7 @@ const ManageSubProjectsModal = ({ project }: { project: Project }) => {
 
   return (
     <>
-      <Button tone="secondary" onClick={handleOpen}>
+      <Button tone="secondary" size={size} block={block} onClick={handleOpen}>
         Sub-projects
       </Button>
 

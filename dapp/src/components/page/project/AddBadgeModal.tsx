@@ -4,7 +4,7 @@ import { queryClient } from "@service/queryClient";
 import { Badge, type Badges } from "../../../../packages/tansu";
 import { useRef, useState } from "react";
 import { toast } from "utils/utils";
-import { Button, Dialog } from "components/ui";
+import { Button, Dialog, type ButtonSize } from "components/ui";
 
 const badgeOptions: { label: string; value: Badge }[] = [
   { label: "Developer", value: Badge.Developer },
@@ -27,7 +27,15 @@ const heldBadges = (badges: Badges, address: string): Badge[] =>
  * For maintainers: set a member's badges in the project. Setting replaces
  * them all, so the dialog starts from those the member holds now.
  */
-const AddBadgeModal = ({ projectName }: { projectName: string }) => {
+const AddBadgeModal = ({
+  projectName,
+  size,
+  block,
+}: {
+  projectName: string;
+  size?: ButtonSize;
+  block?: boolean;
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [memberAddress, setMemberAddress] = useState("");
   const [selectedBadges, setSelectedBadges] = useState<Badge[]>([]);
@@ -85,7 +93,12 @@ const AddBadgeModal = ({ projectName }: { projectName: string }) => {
 
   return (
     <>
-      <Button tone="secondary" onClick={() => setIsOpen(true)}>
+      <Button
+        tone="secondary"
+        size={size}
+        block={block}
+        onClick={() => setIsOpen(true)}
+      >
         Add badge
       </Button>
       {isOpen && (
