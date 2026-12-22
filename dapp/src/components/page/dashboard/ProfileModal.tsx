@@ -11,7 +11,14 @@ import { connectedPublicKey } from "utils/store";
 import { fetchFromIpfs, getIpfsUrl } from "utils/ipfsFunctions";
 import { validateUrl } from "utils/validations";
 import GitVerification, { type GitIdentityData } from "./GitVerification";
-import { Button, FlowDialog, flowSteps, Input, useFlow } from "components/ui";
+import {
+  Avatar,
+  Button,
+  FlowDialog,
+  flowSteps,
+  Input,
+  useFlow,
+} from "components/ui";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg"];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -225,10 +232,11 @@ const ProfileModal: FC<{
                 </p>
                 {image || keptPictureUrl ? (
                   <div className="flex items-center gap-4">
-                    <img
-                      src={image?.url ?? keptPictureUrl!}
+                    <Avatar
+                      look="preview"
+                      src={image?.url ?? keptPictureUrl ?? undefined}
                       alt="Profile preview"
-                      className="w-24 h-24 object-cover rounded-full border-2 border-action"
+                      name={name}
                     />
                     <Button tone="secondary" onClick={removeImage}>
                       Remove Image

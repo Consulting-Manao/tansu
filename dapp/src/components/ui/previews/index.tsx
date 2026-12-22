@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SegmentedControl, ToastHost } from "..";
 import { Actions } from "./Actions";
 import { Forms } from "./Forms";
+import { Media } from "./Media";
 import { Overlays } from "./Overlays";
 import { Structure } from "./Structure";
 
@@ -39,6 +40,7 @@ export default function Previews() {
         />
       </header>
       <Actions />
+      <Media />
       <Forms />
       <Structure />
       <Overlays />

@@ -10,7 +10,7 @@ import {
   getRepositoryIconInfo,
   getRepositoryReleasesUrl,
 } from "../../../utils/editLinkFunctions";
-import { Button, CopyButton, Dialog } from "components/ui";
+import { Avatar, Button, CopyButton, Dialog } from "components/ui";
 
 interface ReadMoreModalProps {
   isOpen: boolean;
@@ -58,10 +58,11 @@ const ReadMoreModal: FC<ReadMoreModalProps> = ({
   return (
     <Dialog size="auto" onClose={onClose}>
       <div className="flex flex-col items-center sm:items-start gap-4 sm:gap-6">
-        <img
-          className="w-22 h-22 sm:w-27 sm:h-27 lg:w-37 lg:h-37 object-contain"
+        <Avatar
+          look="dialog"
+          src={projectData?.logoImageLink}
           alt="Project thumbnail"
-          src={projectData?.logoImageLink || "/fallback-image.jpg"}
+          placeholder="/fallback-image.jpg"
         />
         <div className="flex flex-col gap-3 sm:gap-4 w-full">
           <div className="flex flex-col gap-2 sm:gap-3">

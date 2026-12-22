@@ -128,3 +128,24 @@ test("an upload that failed after the transaction landed can be tried again", as
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("a logo stands on a tile it can be seen on, in both themes", async ({
+  page,
+}) => {
+  const white = "rgb(255, 255, 255)";
+  const dark = "rgb(30, 22, 48)";
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    for (const [logo, ground] of [
+      ["Light transparent logo", dark],
+      ["Dark transparent logo", white],
+      ["Color transparent logo", white],
+      ["Opaque logo", white],
+    ] as const) {
+      await expect(page.getByAltText(logo).locator("..")).toHaveCSS(
+        "background-color",
+        ground,
+      );
+    }
+  }
+});
