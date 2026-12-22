@@ -25,7 +25,6 @@ export default defineConfig({
       contracts: path.resolve(__dirname, "src/contracts"),
       schemas: path.resolve(__dirname, "src/schemas"),
       components: path.resolve(__dirname, "src/components"),
-      constants: path.resolve(__dirname, "src/constants"),
       service: path.resolve(__dirname, "src/service"),
     },
   },

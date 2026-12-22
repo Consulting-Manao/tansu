@@ -76,8 +76,9 @@ test("register a project, then update its config, badges and sub-projects", asyn
 
   // Update the configuration of the first project, from its files.
   const dialog = page.getByRole("dialog");
+  const settings = page.getByRole("region", { name: "Project settings" });
   const editFullName = async (fullName: string) => {
-    await page.getByRole("button", { name: "Update config" }).click();
+    await settings.getByRole("button", { name: "Update config" }).click();
     await dialog.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByPlaceholder("My Awesome Project").fill(fullName);
     await dialog.getByRole("button", { name: "Next", exact: true }).click();
@@ -128,7 +129,7 @@ test("register a project, then update its config, badges and sub-projects", asyn
   });
 
   // Grace, a developer, also joins the community: her badge stays.
-  await page.getByRole("button", { name: "Add badge" }).click();
+  await settings.getByRole("button", { name: "Add badge" }).click();
   await page.getByLabel("Member address").fill(grace.publicKey());
   await expect(page.getByRole("checkbox", { name: "Developer" })).toBeChecked();
   await page.getByRole("checkbox", { name: "Community" }).check();
