@@ -9,7 +9,6 @@ import { updateConfig } from "@service/ProjectService";
 import { validateFinalityThresholdPercent } from "constants/attestation";
 import { getIpfsBasicLink } from "utils/ipfsFunctions";
 import type { Project } from "../../../../packages/tansu";
-import { getRepositoryProviderLabel } from "utils/editLinkFunctions";
 import {
   validateFullName,
   validateOrganization,
@@ -277,7 +276,7 @@ const UpdateConfigModal = ({
                   }
                   description={
                     isSoftware
-                      ? `Confirm the repository, then update maintainer wallet addresses and ${getRepositoryProviderLabel(provider)} handles.`
+                      ? "Confirm the repository, then update its maintainers."
                       : "Edit maintainer addresses and public handles"
                   }
                 />

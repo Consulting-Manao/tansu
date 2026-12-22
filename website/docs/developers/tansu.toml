@@ -28,4 +28,4 @@ github = "Handle maintainer GC..."
 # ORG_REPOSITORY_SEED = "seed.radicle.xyz"
 #
 # [[PRINCIPALS]]
-# radicle = "Maintainer alias"
+# radicle = "Maintainer label"

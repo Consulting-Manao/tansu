@@ -63,7 +63,7 @@ const PROVIDERS: Record<
     label: "Radicle",
     repoPlaceholder:
       "https://radicle.network/nodes/iris.radicle.network/rad:z3gqcJUoA1n9HaHKufZs5FCSGazv5",
-    handlePlaceholder: "alias",
+    handlePlaceholder: "label",
   },
 };
 
@@ -410,7 +410,7 @@ export function getRepositoryHandleLabel(
   provider: RepositoryProvider | undefined,
 ): string {
   if (provider === "radicle") {
-    return "Radicle Alias";
+    return "Maintainer Label";
   }
 
   return provider

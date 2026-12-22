@@ -343,7 +343,7 @@ const CreateProjectModal: FC<{ onClose: () => void }> = ({ onClose }) => {
           "/images/team.svg",
           "Build Your Team",
           isSoftware
-            ? `Add maintainer wallet addresses and ${providerLabel} handles for the contributors associated with this repository.`
+            ? "Add the maintainers of this repository, each with a wallet address."
             : "Add yourself as the maintainer and optionally include team members to collaborate on your project.",
           <MaintainerRows
             rows={maintainers}
