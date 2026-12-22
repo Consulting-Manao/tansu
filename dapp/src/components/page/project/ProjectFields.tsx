@@ -3,6 +3,7 @@
  * registering a project and updating it: its repository, its maintainers
  * with their handles, its organization and finality threshold.
  */
+import cx from "classnames";
 import {
   MAX_FINALITY_THRESHOLD_PERCENT,
   MIN_FINALITY_THRESHOLD_PERCENT,
@@ -65,11 +66,13 @@ export const MaintainerRows = ({
   const set = (i: number, change: Partial<MaintainerRow>) =>
     onChange(rows.map((row, j) => (j === i ? { ...row, ...change } : row)));
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {rows.map((row, i) => (
-        <div key={i} className="flex flex-col md:flex-row md:items-end gap-4">
+        <div
+          key={i}
+          className="grid items-start gap-4 md:grid-cols-[1fr_1fr_auto]"
+        >
           <Input
-            className="flex-1"
             label={i === 0 ? "Maintainer Address" : undefined}
             aria-label={i === 0 ? undefined : `Maintainer ${i + 1} address`}
             placeholder="G... or C..."
@@ -80,7 +83,6 @@ export const MaintainerRows = ({
             }
           />
           <Input
-            className="flex-1"
             label={i === 0 ? handleLabel(provider) : undefined}
             aria-label={i === 0 ? undefined : `Maintainer ${i + 1} handle`}
             placeholder={getRepositoryHandlePlaceholder(provider)}
@@ -93,7 +95,8 @@ export const MaintainerRows = ({
           {rows.length > 1 && (
             <IconButton
               label={`Remove maintainer ${i + 1}`}
-              className="self-center"
+              // The first row has labels: its button stands by the fields.
+              className={cx("justify-self-center", i === 0 && "md:mt-7")}
               onClick={() => onChange(rows.filter((_, j) => j !== i))}
             >
               <img alt="" src="/icons/remove.svg" />
