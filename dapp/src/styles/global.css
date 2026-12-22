@@ -108,7 +108,7 @@
   --color-band-muted: var(--ds-band-muted);
   --color-band-line: var(--ds-band-line);
   --color-scrim: var(--ds-scrim);
-  /* Fixed contrast tiles behind transparent artwork that vanishes on the opposite ground */
+  /* The same in both themes: the tile behind a logo or a picture, white or, for light artwork, dark */
   --color-paper: #ffffff;
   --color-paper-dark: #1e1630;
   /* Statuses named at runtime (text-${status}), as text: 4.5:1 or more */
@@ -307,12 +307,9 @@
 @utility figures-tabular {
   font-variant-numeric: lining-nums tabular-nums;
 }
-/* Subtle ink halo when cross-origin headers block canvas pixel inspection */
+/* Around artwork whose host hides its pixels: it may be white, on its white tile */
 @utility artwork-outline {
-  filter: drop-shadow(
-      0 0 1px color-mix(in srgb, var(--ds-ink) 55%, transparent)
-    )
-    drop-shadow(0 1px 2px color-mix(in srgb, var(--ds-ink) 30%, transparent));
+  filter: drop-shadow(0 0 1px var(--color-paper-dark));
 }
 
 /* Thin scrollbars in the theme's colours */

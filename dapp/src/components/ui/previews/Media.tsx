@@ -35,38 +35,36 @@ export function Media() {
     <Section title="Logos and avatars">
       <Row>
         <Item label="Light transparent">
-          <Avatar src={LIGHT_LOGO} alt="Light transparent logo" size="md" />
+          <Avatar look="card" src={LIGHT_LOGO} alt="Light transparent logo" />
         </Item>
         <Item label="Dark transparent">
-          <Avatar src={DARK_LOGO} alt="Dark transparent logo" size="md" />
+          <Avatar look="card" src={DARK_LOGO} alt="Dark transparent logo" />
         </Item>
         <Item label="Color transparent">
-          <Avatar src={COLOR_LOGO} alt="Color transparent logo" size="md" />
+          <Avatar look="card" src={COLOR_LOGO} alt="Color transparent logo" />
         </Item>
         <Item label="Opaque">
-          <Avatar src={OPAQUE_LOGO} alt="Opaque logo" size="md" />
+          <Avatar look="card" src={OPAQUE_LOGO} alt="Opaque logo" />
         </Item>
         <Item label="Loading">
-          <Avatar loading size="md" />
+          <Avatar look="card" loading />
         </Item>
         <Item label="Member light">
           <Avatar
-            kind="member"
+            look="member"
             src={LIGHT_LOGO}
             alt="Light transparent member avatar"
-            size="member-hero"
           />
         </Item>
         <Item label="Member dark">
           <Avatar
-            kind="member"
+            look="member"
             src={DARK_LOGO}
             alt="Dark transparent member avatar"
-            size="member-hero"
           />
         </Item>
         <Item label="Monogram">
-          <Avatar kind="member" fallback="Ada" size="member-hero" />
+          <Avatar look="member" name="Ada" />
         </Item>
       </Row>
     </Section>

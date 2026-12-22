@@ -59,11 +59,10 @@ const ReadMoreModal: FC<ReadMoreModalProps> = ({
     <Dialog size="auto" onClose={onClose}>
       <div className="flex flex-col items-center sm:items-start gap-4 sm:gap-6">
         <Avatar
-          src={projectData?.logoImageLink || undefined}
-          fallbackSrc="/fallback-image.jpg"
-          fallback={projectData?.name}
+          look="dialog"
+          src={projectData?.logoImageLink}
           alt="Project thumbnail"
-          size="lg"
+          placeholder="/fallback-image.jpg"
         />
         <div className="flex flex-col gap-3 sm:gap-4 w-full">
           <div className="flex flex-col gap-2 sm:gap-3">

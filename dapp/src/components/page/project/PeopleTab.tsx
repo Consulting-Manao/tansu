@@ -25,7 +25,7 @@ export const Person = ({
     title={address}
     className={`flex w-full min-w-0 items-center gap-3 rounded-control p-2 text-ink no-underline hover:bg-sunken ${focusRing}`}
   >
-    <Avatar kind="member" size="sm" fallback={handle || address} />
+    <Avatar look="row" name={handle || address} />
     <span className="flex min-w-0 flex-col">
       {handle && <span className="truncate font-semibold">@{handle}</span>}
       <span className="truncate font-mono text-small text-ink-muted">

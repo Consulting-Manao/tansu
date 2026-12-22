@@ -1,149 +1,105 @@
 import cx from "classnames";
 import { useEffect, useState } from "react";
-import {
-  AVATAR_SIZE_STYLES,
-  IMAGE_TONE_CLASS,
-  type AvatarKind,
-  type AvatarSize,
-} from "./avatarStyles";
+import { imageGround, type Ground } from "./imageGround";
 import { Skeleton } from "./Loading";
-import { cachedImageTone, probeImageTone, type ImageTone } from "./imageTone";
 
-export type { AvatarKind, AvatarSize };
+/** Where it stands. Projects have a square tile, members a round one. */
+const LOOKS = {
+  card: { tile: "size-14 rounded-card", image: "size-9 rounded-control" },
+  dialog: {
+    tile: "size-24 rounded-card sm:size-28 sm:rounded-panel lg:size-36",
+    image: "size-16 sm:size-20 lg:size-26",
+  },
+  head: {
+    tile: "size-14 rounded-card text-section font-extrabold shadow-float sm:size-24 sm:rounded-panel sm:text-title",
+    image: "size-9 sm:size-16",
+  },
+  row: { tile: "size-9 rounded-full font-bold", image: null },
+  preview: { tile: "size-24 rounded-full border-2 border-action", image: null },
+  member: {
+    tile: "size-16 rounded-full text-section font-extrabold sm:size-24 sm:text-title",
+    image: null,
+  },
+} satisfies Record<string, { tile: string; image: string | null }>;
 
-const STATIC_FALLBACKS = new Set(["/fallback-image.jpg"]);
+const GROUNDS: Record<Ground, string> = {
+  white: "bg-paper",
+  dark: "bg-paper-dark",
+  unknown: "bg-paper",
+};
 
 interface AvatarProps {
-  src?: string | null | undefined;
+  look: keyof typeof LOOKS;
+  /** A project's logo or a member's picture. */
+  src?: string | undefined;
   alt?: string;
-  kind?: AvatarKind;
-  size?: AvatarSize;
-  /** Default backing surface when artwork is opaque, mid-tone, or absent. */
-  surface?: "sunken" | "surface";
-  /** Show a loading skeleton while metadata is still arriving. */
+  /** Without an image, its first letter stands in. */
+  name?: string;
+  /** An image that stands in instead of the letter. */
+  placeholder?: string;
   loading?: boolean;
-  /** Text whose first character becomes the monogram fallback. */
-  fallback?: string | undefined;
-  /** Image shown when no primary URL is set or when it fails to load. */
-  fallbackSrc?: string;
-  /** Elevated shadow (used in page bands like ProjectHead and MemberHead). */
-  elevated?: boolean;
-  className?: string;
-  imageClassName?: string;
   onError?: () => void;
 }
 
 /**
- * Shared project-logo and member-avatar tile. Transparent light or dark
- * artwork gets a contrasting backing tile without modifying the source image;
- * cross-origin images that block canvas reads keep rendering with an outline.
+ * A project's logo or a member's picture, on a ground it can be seen on in
+ * both themes, whatever its colours.
  */
 export function Avatar({
+  look,
   src,
   alt = "",
-  kind = "logo",
-  size = "md",
-  surface = "sunken",
+  name = "",
+  placeholder,
   loading = false,
-  fallback,
-  fallbackSrc,
-  elevated = false,
-  className,
-  imageClassName,
   onError,
 }: AvatarProps) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const [failedFallbackSrc, setFailedFallbackSrc] = useState<string | null>(
-    null,
-  );
-  const [probed, setProbed] = useState<{ src: string; tone: ImageTone } | null>(
-    null,
-  );
-
-  const primarySrc = src || undefined;
-  const usingPrimary = !loading && !!primarySrc && failedSrc !== primarySrc;
-  const usingFallback =
-    !loading &&
-    !usingPrimary &&
-    !!fallbackSrc &&
-    failedFallbackSrc !== fallbackSrc;
-  const displaySrc = usingPrimary
-    ? primarySrc
-    : usingFallback
-      ? fallbackSrc
-      : undefined;
-
-  const shouldProbe = !!displaySrc && !STATIC_FALLBACKS.has(displaySrc);
-  const cachedTone = shouldProbe ? cachedImageTone(displaySrc) : undefined;
-  const tone: ImageTone = !shouldProbe
-    ? "default"
-    : (cachedTone ?? (probed?.src === displaySrc ? probed.tone : "default"));
+  const [failed, setFailed] = useState<string>();
+  const [read, setRead] = useState<{ src: string; ground: Ground }>();
+  const shown = src && src !== failed ? src : undefined;
+  const ground = read && read.src === shown ? read.ground : "white";
 
   useEffect(() => {
-    if (!shouldProbe || cachedTone !== undefined || !displaySrc) return;
-    let cancelled = false;
-    void probeImageTone(displaySrc).then((nextTone) => {
-      if (!cancelled) setProbed({ src: displaySrc, tone: nextTone });
+    if (!shown) return;
+    let current = true;
+    void imageGround(shown).then((found) => {
+      if (current) setRead({ src: shown, ground: found });
     });
     return () => {
-      cancelled = true;
+      current = false;
     };
-  }, [shouldProbe, cachedTone, displaySrc]);
+  }, [shown]);
 
-  const styles = AVATAR_SIZE_STYLES[size];
-  const baseSurface = surface === "surface" ? "bg-surface" : "bg-sunken";
-  const tileToneClass = loading
-    ? baseSurface
-    : displaySrc
-      ? tone === "fallback"
-        ? `${baseSurface} ${IMAGE_TONE_CLASS.fallback}`
-        : IMAGE_TONE_CLASS[tone] || baseSurface
-      : kind === "member"
-        ? "bg-accent-soft text-accent-ink"
-        : `${baseSurface} text-ink`;
-
-  const handleImageError = () => {
-    if (usingPrimary && primarySrc) {
-      setFailedSrc(primarySrc);
-      onError?.();
-    } else if (usingFallback && fallbackSrc) {
-      setFailedFallbackSrc(fallbackSrc);
-    }
-  };
+  const { tile, image } = LOOKS[look];
+  const fit = image ? `${image} object-contain` : "size-full object-cover";
+  const empty = image
+    ? `text-ink ${placeholder || loading ? "bg-sunken" : "bg-surface"}`
+    : "bg-accent-soft text-accent-ink";
 
   return (
     <span
-      data-image-tone={tone}
       className={cx(
-        "flex shrink-0 items-center justify-center overflow-hidden transition-colors",
-        styles.box,
-        kind === "member" ? "rounded-full" : styles.radius,
-        tileToneClass,
-        elevated && "shadow-float",
-        className,
+        "flex shrink-0 items-center justify-center overflow-hidden",
+        tile,
+        shown ? `${GROUNDS[ground]} ring-1 ring-line ring-inset` : empty,
       )}
     >
-      {loading ? (
-        <Skeleton
-          className={
-            kind === "member" ? "size-full rounded-full" : styles.skeleton
-          }
-        />
-      ) : displaySrc ? (
+      {shown ? (
         <img
-          src={displaySrc}
+          src={shown}
           alt={alt}
-          onError={handleImageError}
-          className={cx(
-            kind === "member" ? "size-full object-cover" : styles.img,
-            tone === "fallback" && "artwork-outline",
-            imageClassName,
-          )}
+          onError={() => {
+            setFailed(shown);
+            onError?.();
+          }}
+          className={cx(fit, ground === "unknown" && "artwork-outline")}
         />
+      ) : loading ? (
+        <Skeleton className={fit} />
+      ) : placeholder ? (
+        <img src={placeholder} alt={alt} className={fit} />
       ) : (
-        <span aria-hidden="true" className={styles.text}>
-          {(Array.from(fallback ?? "")[0] ?? "").toUpperCase()}
-        </span>
+        <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
       )}
     </span>
   );

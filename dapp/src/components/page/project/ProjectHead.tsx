@@ -121,13 +121,7 @@ const ProjectHead = () => {
   return (
     <Head>
       <div className="flex items-center gap-4 sm:gap-6">
-        <Avatar
-          src={logo || undefined}
-          fallback={name}
-          size="hero"
-          surface="surface"
-          elevated
-        />
+        <Avatar look="head" src={logo} name={name} />
         <div className="flex min-w-0 flex-col gap-1 sm:gap-2">
           {config?.organizationName && (
             <p className="font-mono text-label tracking-[0.08em] text-link uppercase">

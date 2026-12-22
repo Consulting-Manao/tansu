@@ -56,16 +56,14 @@ const ProjectCard = ({
       aria-busy={isMetadataLoading || undefined}
     >
       <Avatar
+        look="card"
         src={
           config.logoImageLink
             ? convertGitHubLink(config.logoImageLink)
             : undefined
         }
-        fallbackSrc="/fallback-image.jpg"
-        fallback={config.projectName}
-        loading={!config.logoImageLink && isMetadataLoading}
-        size="md"
-        imageClassName="thumbnail"
+        placeholder="/fallback-image.jpg"
+        loading={isMetadataLoading}
       />
       <a
         href={projectUrl(config.projectName)}

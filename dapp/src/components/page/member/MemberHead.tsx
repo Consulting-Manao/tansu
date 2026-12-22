@@ -68,14 +68,14 @@ const MemberHead = () => {
   );
   if (memberRead.isPending && address) {
     return head(
-      <Avatar kind="member" size="member-hero" fallback="" />,
+      <Avatar look="member" />,
       "",
       <Skeleton className="h-5 w-1/2" />,
     );
   }
   if (!member) {
     return head(
-      <Avatar kind="member" size="member-hero" fallback="?" />,
+      <Avatar look="member" name="?" />,
       "Not a member yet",
       <>
         <p className="text-band-muted">This address has not joined Tansu.</p>
@@ -93,11 +93,9 @@ const MemberHead = () => {
 
   return head(
     <Avatar
-      kind="member"
-      size="member-hero"
-      src={pictureUrl || undefined}
-      fallback={profileRead.isLoading ? "" : name}
-      elevated={!!pictureUrl}
+      look="member"
+      src={pictureUrl}
+      name={profileRead.isLoading ? "" : name}
       onError={onPictureError}
     />,
     name,

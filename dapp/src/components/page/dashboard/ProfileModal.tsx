@@ -233,12 +233,10 @@ const ProfileModal: FC<{
                 {image || keptPictureUrl ? (
                   <div className="flex items-center gap-4">
                     <Avatar
-                      kind="member"
-                      size="preview"
+                      look="preview"
                       src={image?.url ?? keptPictureUrl ?? undefined}
                       alt="Profile preview"
-                      fallback={name || "?"}
-                      className="border-2 border-action"
+                      name={name}
                     />
                     <Button tone="secondary" onClick={removeImage}>
                       Remove Image
