@@ -85,7 +85,9 @@ test("an upload that fails after the transaction landed can be tried again", asy
     timeout: 120_000,
   });
   await expect(dialog).toContainText("Filebase HTTP 502");
-  expect(await read.member(wallet.publicKey())).toBeTruthy();
+  expect(await read.member(wallet.publicKey())).toMatchObject({
+    meta: expect.stringMatching(/\S/),
+  });
 
   // The service is back: the same files go up, and the flow ends.
   failing = false;
