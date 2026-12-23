@@ -23,5 +23,8 @@
     "vitest": "^5.1.2",
     "wrangler": "^4.170.0"
   },
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "axios": "^1.21.1"
+  }
 }

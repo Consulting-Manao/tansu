@@ -85,7 +85,9 @@
     "@emnapi/runtime": "^1.11.3",
     "axios": "^1.21.1",
     "devalue": "^6.0.4",
+    "es-toolkit": "^1.53.1",
     "oxc-parser": "0.159.0",
+    "parse5": "^8.1.1",
     "protobufjs": "^7.6.6",
     "tar": "^8.0.5",
     "toml": "^5.0.1"

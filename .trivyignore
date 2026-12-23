@@ -1,0 +1,4 @@
+# domutils 3 has no fix, and cheerio (Docusaurus) does not work with domutils 4. Only the
+# builds of the dApp and the website use it, on our own files; the flaws need untrusted input.
+CVE-2026-145164 exp:2027-03-31
+CVE-2026-145165 exp:2027-03-31
