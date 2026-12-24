@@ -32,7 +32,7 @@ const registryOutcome = (address: string, execute_fn: string) => ({
   },
 });
 
-test("outcome calls land in their slots, typed, and execute", async ({
+test("outcome calls land in their slots, typed, execute, and spend nothing of the maintainer", async ({
   page,
   wallet,
 }) => {
@@ -132,9 +132,11 @@ test("outcome calls land in their slots, typed, and execute", async ({
       outcomes: registryOutcome(XLM, "balance"),
     }),
   );
+  // Its outcomes.json, which anyone can write, holds no readable text.
   const filler = await approve(
     await createProposal(proposer, name, "Filler call", 3600, {
       outcomeContracts: [calls[1], calls[1], calls[2]],
+      outcomes: { outcomes: { cancelled: { description: { en: "Stop" } } } },
     }),
   );
   const named = await approve(
@@ -149,6 +151,8 @@ test("outcome calls land in their slots, typed, and execute", async ({
   };
   for (const id of [typed, filler, named]) {
     await page.goto(`/proposal/?id=${id}&name=${name}`);
+    if (id === filler)
+      await expect(page.getByText("If cancelled")).toBeVisible();
     await page.getByRole("button", { name: "Execute proposal" }).click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     const check = registryCheck[id];
@@ -162,4 +166,30 @@ test("outcome calls land in their slots, typed, and execute", async ({
       })
       .toBe("Approved");
   }
+
+  // An outcome that spends the XLM of whoever executes it is refused before
+  // the wallet signs, even when the XLM would only be locked in Tansu.
+  const spending = await approve(
+    await createProposal(proposer, name, "Spending call", 3600, {
+      outcomeContracts: [
+        {
+          address: XLM,
+          execute_fn: "transfer",
+          args: [
+            nativeToScVal(wallet.publicKey(), { type: "address" }),
+            nativeToScVal(E2E_ENV.PUBLIC_TANSU_CONTRACT_ID, {
+              type: "address",
+            }),
+            nativeToScVal(1_000_000_000n, { type: "i128" }),
+          ],
+        },
+      ],
+    }),
+  );
+  await page.goto(`/proposal/?id=${spending}&name=${name}`);
+  await page.getByRole("button", { name: "Execute proposal" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Execute Transaction" }).click();
+  await expect(page.getByText("so it is not signed")).toBeVisible();
+  expect((await read.proposal(name, spending))?.status.tag).toBe("Active");
 });

@@ -126,9 +126,13 @@ function checkOnline(): void {
   }
 }
 
+/** The Tansu calls that take a deposit, in XLM. */
+const DEPOSIT_CALLS = ["register", "create_proposal"];
+
 /**
- * What the wallet is asked to authorize: the Tansu call and, as collateral,
- * XLM transfers to Tansu. A contract a proposal names, or any other, gets
+ * What the wallet is asked to authorize: the Tansu call and, when it takes a
+ * deposit, that XLM transfer to Tansu. The others can run a contract someone
+ * else chose (a proposal's outcome, the source of voting weights): it gets
  * nothing signed on the member's behalf.
  */
 export function checkAuthorization(
@@ -138,7 +142,8 @@ export function checkAuthorization(
   const xlm = StellarSdk.Asset.native().contractId(NETWORK_PASSPHRASE);
   const check = (
     invocation: StellarSdk.xdr.SorobanAuthorizedInvocation,
-    root: boolean,
+    /** The Tansu call this one runs under; none for the Tansu call itself. */
+    under?: string,
   ): void => {
     const call =
       invocation.function.type === "sorobanAuthorizedFunctionTypeContractFn"
@@ -148,20 +153,22 @@ export function checkAuthorization(
       ? StellarSdk.Address.fromScAddress(call.contractAddress).toString()
       : "a contract creation";
     const fn = call ? String(call.functionName) : "";
-    const allowed = root
-      ? contract === tansu
-      : contract === xlm &&
-        fn === "transfer" &&
-        StellarSdk.scValToNative(call!.args[1]!) === tansu;
+    const allowed =
+      under === undefined
+        ? contract === tansu
+        : DEPOSIT_CALLS.includes(under) &&
+          contract === xlm &&
+          fn === "transfer" &&
+          StellarSdk.scValToNative(call!.args[1]!) === tansu;
     if (!allowed) {
       throw new Error(
         `This transaction would also authorize ${fn ? `${fn} on ` : ""}${contract}, so it is not signed.`,
       );
     }
-    invocation.subInvocations.forEach((sub) => check(sub, false));
+    invocation.subInvocations.forEach((sub) => check(sub, under ?? fn));
   };
   for (const entry of tx.simulationData.result.auth) {
-    check(entry.rootInvocation, true);
+    check(entry.rootInvocation);
   }
 }
 

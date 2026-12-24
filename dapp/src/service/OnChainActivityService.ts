@@ -130,6 +130,13 @@ async function readActions(accountId: string): Promise<OnChainAction[]> {
 
     const decodedParams = rec.parameters.map(decodeParam);
 
+    // Other contracts have functions of the same names, like `vote`.
+    if (
+      decodedParams[0]?.address !== import.meta.env.PUBLIC_TANSU_CONTRACT_ID
+    ) {
+      continue;
+    }
+
     const methodSym = decodedParams[1]?.sym ?? null;
     if (!methodSym || !memberSet.has(methodSym)) continue;
 

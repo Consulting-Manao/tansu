@@ -307,6 +307,8 @@ describe("checkAuthorization", () => {
     ]);
     for (const auth of [
       { rootInvocation: invoke(TANSU, "execute", [], [drain]) },
+      // An outcome that locks the maintainer's XLM in Tansu.
+      { rootInvocation: invoke(TANSU, "execute", [], [collateral]) },
       { rootInvocation: invoke(XLM, "transfer") },
     ]) {
       expect(() => checkAuthorization(call({}, [auth]))).toThrow(

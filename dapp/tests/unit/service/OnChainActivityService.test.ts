@@ -21,10 +21,11 @@ function makeOperation(
     txHash?: string;
     createdAt?: string;
     resultXdr?: string;
+    contract?: string;
   } = {},
 ) {
   const contractAddr = scvAddress(
-    "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
+    overrides.contract ?? import.meta.env.PUBLIC_TANSU_CONTRACT_ID,
   );
   const methodSym = xdr.ScVal.scvSymbol(method);
   const argsVec = xdr.ScVal.scvVec(args);
@@ -170,25 +171,16 @@ describe("activityQuery", () => {
     expect(actions).toHaveLength(0);
   });
 
-  it("filters out operations with non-member methods", async () => {
-    const unknownMethod = xdr.ScVal.scvSymbol("unknown_fn");
-    const contractAddr = scvAddress(
-      "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
-    );
-    const argsVec = xdr.ScVal.scvVec([]);
-    const record = {
-      type: "invoke_host_function",
-      transaction_hash: "c".repeat(64),
-      created_at: "2026-01-01T00:00:00Z",
-      parameters: [
-        { xdr: scvToB64(contractAddr) },
-        { xdr: scvToB64(unknownMethod) },
-        { xdr: scvToB64(argsVec) },
-      ],
-    };
-
+  it("lists only the member's calls to Tansu", async () => {
+    const records = [
+      makeOperation("unknown_fn", []),
+      // Another DAO's contract, where voting has the same name.
+      makeOperation("vote", [], {
+        contract: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM",
+      }),
+    ];
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify(makeHorizonResponse([record])), {
+      new Response(JSON.stringify(makeHorizonResponse(records)), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       }),

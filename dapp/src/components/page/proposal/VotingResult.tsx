@@ -17,7 +17,7 @@ interface Props {
   withDetail?: boolean;
   totalVotesOverride?: number;
   // When provided, the per-option numbers shown to users are counts of ballots,
-  // not weighted scores. Final outcome still uses weighted scores.
+  // not weighted scores. The result still uses weighted scores.
   countsOverride?: { approve: number; reject: number; abstain: number };
 }
 
@@ -59,7 +59,9 @@ const VotingResult: FC<Props> = ({
       <div className="flex flex-col md:flex-row gap-4 md:gap-6">
         {voteResult && (
           <div className="flex flex-col gap-4.5">
-            <p className="leading-4 text-body text-ink-muted">Final Outcome</p>
+            <p className="leading-4 text-body text-ink-muted">
+              Result of the vote
+            </p>
             <div className="flex items-center gap-2">
               <VoteTypeCheckbox
                 size="sm"

@@ -379,22 +379,16 @@ export function normalizeOutcomeData(raw: unknown): ProposalOutcome {
     const node = tree?.[type] ?? data[type];
     if (!node || typeof node !== "object") continue;
 
+    // What runs: under `execution` in the tree format, on the node in the
+    // legacy one.
+    const execution = node.execution || node;
     const normalized: ProposalOutcome[typeof type] = {
-      description: node.description ?? "",
+      description: typeof node.description === "string" ? node.description : "",
     };
-
-    if (node.execution) {
-      // Tree format: execution subtree.
-      if (node.execution.xdr) normalized.xdr = node.execution.xdr;
-      if (node.execution.contract)
-        normalized.contract = node.execution.contract;
-      if (typeof node.execution.registry_name === "string")
-        normalized.registryName = node.execution.registry_name;
-    } else {
-      // Legacy flat format: xdr/contract sit directly on the node.
-      if (node.xdr) normalized.xdr = node.xdr;
-      if (node.contract) normalized.contract = node.contract;
-    }
+    if (typeof execution.xdr === "string") normalized.xdr = execution.xdr;
+    if (execution.contract) normalized.contract = execution.contract;
+    if (typeof execution.registry_name === "string")
+      normalized.registryName = execution.registry_name;
 
     result[type] = normalized;
   }
