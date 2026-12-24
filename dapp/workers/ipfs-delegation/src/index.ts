@@ -406,9 +406,9 @@ export default {
     }
 
     // Only a transaction that landed gets this far: the CAR is decoded last.
-    let bytes: Uint8Array;
+    let bytes: Uint8Array<ArrayBuffer>;
     try {
-      bytes = Uint8Array.from(atob(body.car), (char) => char.charCodeAt(0));
+      bytes = Uint8Array.fromBase64(body.car);
     } catch {
       return refuse("Invalid CAR body");
     }
