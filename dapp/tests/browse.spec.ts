@@ -1,3 +1,9 @@
+import {
+  Account,
+  Networks,
+  Operation,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk";
 import { expect, test } from "./helpers/app";
 import {
   createProposal,
@@ -16,11 +22,24 @@ test.beforeAll(async () => {
   test.setTimeout(180_000);
   const maintainer = await fundedKeypair();
   await registerProject(project, [maintainer]);
+  // Old proposals name a raw transaction as their outcome.
+  const transaction = new TransactionBuilder(
+    new Account(maintainer.publicKey(), "0"),
+    { fee: "100", networkPassphrase: Networks.TESTNET },
+  )
+    .addOperation(Operation.bumpSequence({ bumpTo: "1" }))
+    .setTimeout(0)
+    .build();
   proposal = await createProposal(
     maintainer,
     project,
     "Adopt a code of conduct",
     2 * 24 * 3600,
+    {
+      outcomes: {
+        approved: { description: "Publish it", xdr: transaction.toXDR() },
+      },
+    },
   );
 });
 
@@ -65,6 +84,9 @@ test.describe("browsing without a wallet", () => {
     await expect(page).toHaveURL(/tab=proposals/);
     await page.getByRole("link", { name: /Adopt a code of conduct/ }).click();
     await expect(page.getByText("Set up by the e2e flows.")).toBeVisible();
+    // Its raw transaction, once the browser decoded it.
+    await page.getByRole("button", { name: "View XDR" }).click();
+    await expect(page.getByText(/bump_sequence/).first()).toBeVisible();
   });
 
   test("the terms still show after landing on them first", async ({ page }) => {

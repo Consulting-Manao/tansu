@@ -2,6 +2,7 @@
 /*
   # No site may frame the app: its buttons sign transactions. No <base>,
   # no object and no form posting elsewhere, whatever user markdown holds.
+  # Scripts are restricted in the pages themselves (astro.config.mjs).
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   X-Frame-Options: DENY
   # Wallet popups keep their opener, which they answer through.

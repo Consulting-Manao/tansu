@@ -7,6 +7,12 @@ import {
 } from "@creit-tech/stellar-wallets-kit/types";
 import { NidoModule } from "@nidohq/stellar-wallets-kit-module";
 
+// No wallet inside another site's frame, where a click can be stolen. Netlify's
+// headers refuse the frame itself; the copy on IPFS has no headers. Connecting
+// and signing both load this file.
+if (window.top !== window)
+  throw new Error("Open Tansu in its own tab to use a wallet.");
+
 const network = import.meta.env.PUBLIC_SOROBAN_NETWORK_PASSPHRASE;
 
 // The kit writes these as `--swk-*` properties on <html>. Each refers to a

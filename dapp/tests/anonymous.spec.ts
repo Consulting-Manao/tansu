@@ -100,6 +100,11 @@ test("anonymous voting: the key file is saved, ballots are checked, an invalid o
   });
   await expect(page.getByText("Vote Receipt")).toBeVisible();
   await expect(page.getByText(/^[0-9a-f]{192}$/)).toHaveCount(3);
+  const receipt = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  expect((await receipt).suggestedFilename()).toBe(
+    `tansu-vote-receipt-${name}-${id}.pdf`,
+  );
 
   // A ballot sent straight to the contract that counts twice for approve. Its
   // commitments match its values, so only the tally can tell.

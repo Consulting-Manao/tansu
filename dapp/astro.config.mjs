@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,6 +47,7 @@ function serviceWorker() {
           ].join("\n"),
         );
         await stampPreloads(root);
+        await restrictScripts(root);
         const stamp = await deployStamp(root);
         const { count, size, warnings } = await generateSW({
           globDirectory: root,
@@ -120,6 +122,45 @@ async function stampPreloads(root) {
 }
 
 /**
+ * Only the build's own scripts run: its files and, by hash, the inline ones.
+ * The policy is a <meta> in every page, so the copy on IPFS, which has no
+ * headers, carries it too. Astro's `security.csp` does not support the
+ * ClientRouter, which runs the next page's scripts under the policy of the
+ * page it started on: each page therefore lists the hashes of all pages.
+ * WebAssembly lays out the PDFs and decodes XDR. An inline module would be
+ * blocked: `assetsInlineLimit` below keeps them in files.
+ */
+async function restrictScripts(root) {
+  const files = await readdir(root, { recursive: true });
+  const pages = await Promise.all(
+    files
+      .filter((file) => file.endsWith(".html"))
+      .map(async (file) => {
+        const path = join(root, file);
+        return { path, html: await readFile(path, "utf8") };
+      }),
+  );
+  const hashes = new Set(
+    pages.flatMap(({ html }) =>
+      [...html.matchAll(/<script>([^]*?)<\/script>/g)].map(
+        ([, code]) =>
+          `'sha256-${createHash("sha256").update(code).digest("base64")}'`,
+      ),
+    ),
+  );
+  const sources = ["'self'", "'wasm-unsafe-eval'", ...hashes].join(" ");
+  const policy = `<meta http-equiv="Content-Security-Policy" content="script-src ${sources}">`;
+  await Promise.all(
+    pages.map(({ path, html }) =>
+      writeFile(
+        path,
+        html.replace(/<meta charset="utf-8"[^>]*>/i, (tag) => tag + policy),
+      ),
+    ),
+  );
+}
+
+/**
  * Gives a precached file the ?dpl= query the pages load it with. Files the
  * build refers to without it, like the XDR decoder's WebAssembly, keep their
  * plain URL. Outside Netlify there is no deploy ID and nothing is stamped.
@@ -146,6 +187,11 @@ export default defineConfig({
   integrations: [react(), serviceWorker()],
   adapter: netlify(),
   vite: {
+    build: {
+      // No small script inline: to wait for an inline module, the ClientRouter
+      // adds a `data:` script, which the policy of restrictScripts blocks.
+      assetsInlineLimit: (file) => (file.endsWith(".js") ? false : undefined),
+    },
     define: {
       // A new build must not restore queries cached in an older data shape.
       "import.meta.env.PUBLIC_BUILD": JSON.stringify(BUILD),

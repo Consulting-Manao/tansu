@@ -50,9 +50,10 @@ export const routeIpfs = (context: BrowserContext) =>
   );
 
 /**
- * Every test runs the production build against the local network and fails on any
- * uncaught page error. A test that asks for `wallet` gets a GHOSTSIG wallet
- * signing with a funded account; the others fund nothing.
+ * Every test runs the production build against the local network and fails on
+ * any uncaught page error or script the page's policy blocks. A test that asks
+ * for `wallet` gets a GHOSTSIG wallet signing with a funded account; the others
+ * fund nothing.
  */
 export const test = base.extend<Fixtures>({
   acceptTerms: [true, { option: true }],
@@ -69,6 +70,10 @@ export const test = base.extend<Fixtures>({
     if (acceptTerms) await acceptTermsIn(page);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.text().includes("Content Security Policy"))
+        errors.push(message.text());
+    });
     await use(page);
     expect(errors).toEqual([]);
   },
