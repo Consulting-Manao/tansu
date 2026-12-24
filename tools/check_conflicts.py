@@ -14,15 +14,19 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from pathlib import Path
 
 from Crypto.Hash import keccak
 from stellar_sdk import Network, scval
 from stellar_sdk.contract import ContractClient
 
-TESTNET_RPC = "https://soroban-testnet.stellar.org:443"
-TESTNET_CONTRACT_ID = "CBXKUSLQPVF35FYURR5C42BPYA5UOVDXX2ELKIM2CAJMCI6HXG2BHGZA"
-MAINNET_RPC = "https://rpc.lightsail.network/"
-MAINNET_CONTRACT_ID = "CDXINK2T3P46M4LWK35FVIXXHJ2XHAS4FOVCGVPJ63YV5OVTM24IY5BI"
+NETWORKS = {
+    "testnet": (
+        "https://soroban-testnet.stellar.org:443",
+        Network.TESTNET_NETWORK_PASSPHRASE,
+    ),
+    "mainnet": ("https://rpc.lightsail.network/", Network.PUBLIC_NETWORK_PASSPHRASE),
+}
 
 
 def parse_proposal_ids(value: str) -> list[int]:
@@ -51,28 +55,6 @@ def parse_proposal_ids(value: str) -> list[int]:
             ) from exc
 
     return list(dict.fromkeys(proposal_ids))
-
-
-def derive_project_key(project_name: str) -> bytes:
-    name = project_name.strip().lower().encode("utf-8")
-    digest = keccak.new(digest_bits=256)
-    digest.update(name)
-    return digest.digest()
-
-
-def get_network_config(network: str) -> tuple[str, str, str]:
-    if network == "testnet":
-        return (
-            TESTNET_RPC,
-            Network.TESTNET_NETWORK_PASSPHRASE,
-            TESTNET_CONTRACT_ID,
-        )
-
-    return (
-        MAINNET_RPC,
-        Network.PUBLIC_NETWORK_PASSPHRASE,
-        MAINNET_CONTRACT_ID,
-    )
 
 
 def get_field(value, key: str, default=None):
@@ -153,7 +135,7 @@ def main() -> int:
     parser.add_argument("--project", required=True, help="Project name")
     parser.add_argument(
         "--network",
-        choices=("testnet", "mainnet"),
+        choices=tuple(NETWORKS),
         default="testnet",
         help="Network (default: testnet)",
     )
@@ -165,9 +147,17 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    rpc_url, passphrase, contract_id = get_network_config(args.network)
+    rpc_url, passphrase = NETWORKS[args.network]
+    contract_id = (
+        (Path(__file__).parent.parent / "deployments" / f"tansu-{args.network}")
+        .read_text()
+        .strip()
+    )
     client = ContractClient(contract_id, rpc_url, passphrase)
-    project_key = derive_project_key(args.project)
+    # The name as typed: the contract hashes it as is.
+    digest = keccak.new(digest_bits=256)
+    digest.update(args.project.encode())
+    project_key = digest.digest()
     found_conflicts = False
 
     for proposal_id in args.proposal_ids:

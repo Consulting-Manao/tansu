@@ -490,8 +490,11 @@ With `--source`, a Stellar CLI identity, each active proposal whose vote has end
 whose checks pass is then executed, one `stellar contract invoke` after the other. A
 maintainer who signs with a wallet gives the address and `--sign-with lab` (or
 `ledger`). Executed proposals are not sent again, so the run can be repeated after a
-failure. A ballot that cannot count must be removed (`remove_vote`, or Remove on the
-proposal page in the dApp) before its proposal can be executed.
+failure. A proposal with outcome calls is listed as not executed: its author chose
+these calls, and the CLI signs whatever they ask of the maintainer. It is executed in
+the dApp, which refuses a call that asks for the maintainer's authorization. A ballot
+that cannot count must be removed (`remove_vote`, or Remove on the proposal page in
+the dApp) before its proposal can be executed.
 
 Once a round is executed, save its ballots before they expire. The script writes one
 JSON line per proposal of the project, as `get_proposal` returns it, readable and as XDR:

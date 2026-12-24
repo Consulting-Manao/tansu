@@ -78,7 +78,8 @@ def main() -> None:
     )
     client = ContractClient(contract_id, rpc_url, passphrase)
     digest = keccak.new(digest_bits=256)
-    digest.update(args.project.strip().lower().encode())
+    # The name as typed: the contract hashes it as is.
+    digest.update(args.project.encode())
     project_key = digest.digest()
 
     proposals = ballots = page = 0

@@ -24,7 +24,10 @@ redoes the contract's arithmetic locally, independently of the contract and the 
 
 Nothing is sent unless a signer is given: then each active proposal whose vote has
 ended and whose checks all pass is executed with the Stellar CLI, one call after the
-other. Executed proposals are not sent again, so a run can be repeated.
+other. Executed proposals are not sent again, so a run can be repeated. A proposal with
+outcome calls is never sent: its author chose them, they run under the signature of
+the maintainer who executes, and the CLI signs whatever they ask for. The dApp checks
+that, so these are executed there.
 
     # check only
     uv run tools/tally.py --project stellarpgq4 --network mainnet --proposal-ids 0-23 \\
@@ -305,8 +308,14 @@ def main() -> None:
         if not maintainer or status != "Active":
             print()
             continue
-        if not all(checks.values()) or ends > time.time():
-            reason = "a check failed" if not all(checks.values()) else "the vote runs"
+        reason = None
+        if not all(checks.values()):
+            reason = "a check failed"
+        elif ends > time.time():
+            reason = "the vote runs"
+        elif proposal["outcome_contracts"]:
+            reason = "it has outcome calls, execute it in the dApp"
+        if reason:
             print(f"  not executed: {reason}\n")
             not_sent.append(proposal_id)
             continue
