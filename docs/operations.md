@@ -589,8 +589,10 @@ of a Soroban transaction can contain the word `Error` even when it succeeded.
    `make contract_pause network=mainnet admin=<other-admin>`.
 2. Cancel any pending upgrade proposal with `finalize_upgrade(accept: false)`:
    `make contract_cancel_upgrade network=mainnet admin=<other-admin>`.
-3. Propose a new admin set with `propose_upgrade`. The compromised key can still
-   cancel this proposal during the timelock. In that case, propose it again.
+3. Propose a new admin set with `propose_upgrade`. The compromised key can cancel
+   this proposal during the timelock, and each one that follows: several single-key
+   admins cannot remove one of them against its will. With one admin entry that is a
+   multisig account, its signers are changed on the account itself, with no upgrade.
 4. Review every transaction authorized by admins since the suspected compromise.
 
 ### Maintainer key compromise
